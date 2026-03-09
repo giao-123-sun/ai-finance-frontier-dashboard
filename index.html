@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI in Finance — Research Frontier Analysis</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="data/bundle.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #09090b; --surface: #18181b; --surface2: #27272a;
+  --border: #3f3f46; --text: #fafafa; --text2: #a1a1aa; --text3: #71717a;
+  --indigo: #818cf8; --indigo-dim: rgba(129,140,248,0.15);
+  --blue: #60a5fa; --blue-dim: rgba(96,165,250,0.15);
+  --amber: #fbbf24; --amber-dim: rgba(251,191,36,0.15);
+  --emerald: #34d399; --emerald-dim: rgba(52,211,153,0.15);
+  --rose: #fb7185; --rose-dim: rgba(251,113,133,0.15);
+  --l1a: #60a5fa; --l1b: #fbbf24; --l1c: #34d399;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+
+/* -- LAYOUT -- */
+.container { max-width:1280px; margin:0 auto; padding:0 24px; }
+.hero { padding:48px 0 32px; border-bottom:1px solid var(--border); margin-bottom:32px; }
+.hero h1 { font-size:32px; font-weight:800; letter-spacing:-0.5px; }
+.hero h1 em { font-style:normal; color:var(--indigo); }
+.hero p { color:var(--text2); font-size:15px; margin-top:8px; max-width:640px; }
+.hero .controls { display:flex; gap:12px; margin-top:16px; align-items:center; }
+.hero select { background:var(--surface); color:var(--text); border:1px solid var(--border); padding:8px 14px; border-radius:8px; font-size:13px; font-family:inherit; cursor:pointer; }
+.hero select:focus { outline:none; border-color:var(--indigo); }
+
+.section { margin-bottom:48px; }
+.section-title { font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:1px; color:var(--text3); margin-bottom:16px; }
+.section-subtitle { font-size:20px; font-weight:700; margin-bottom:8px; }
+.section-desc { color:var(--text2); font-size:14px; margin-bottom:20px; max-width:600px; }
+
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; }
+.grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.span-2 { grid-column: span 2; }
+
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px; }
+.card-sm { padding:16px 20px; }
+.card h4 { font-size:12px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
+.card .big-num { font-size:36px; font-weight:800; line-height:1.1; }
+.card .sub { font-size:12px; color:var(--text2); margin-top:2px; }
+
+/* -- FRONTIER TABLE -- */
+.frontier-row { display:grid; grid-template-columns:60px 1fr 80px 60px 60px 120px; align-items:center; padding:10px 0; border-bottom:1px solid var(--surface2); gap:8px; font-size:13px; }
+.frontier-row:first-child { font-weight:600; color:var(--text3); font-size:11px; text-transform:uppercase; }
+.frontier-rank { font-size:18px; font-weight:700; color:var(--indigo); text-align:center; }
+.frontier-label { font-weight:500; }
+.frontier-label small { color:var(--text3); font-size:11px; display:block; }
+.burst-badge { display:inline-block; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600; }
+.burst-on { background:var(--rose-dim); color:var(--rose); }
+.burst-off { background:var(--surface2); color:var(--text3); }
+.fs-bar { height:6px; border-radius:3px; background:var(--surface2); overflow:hidden; }
+.fs-fill { height:100%; border-radius:3px; background:linear-gradient(90deg, var(--indigo), var(--rose)); }
+
+/* -- TOPIC NETWORK -- */
+#topicNet { width:100%; height:420px; }
+#topicNet svg { width:100%; height:100%; }
+
+/* -- TABLES -- */
+table.data { width:100%; border-collapse:collapse; font-size:13px; }
+table.data th { text-align:left; padding:8px 10px; border-bottom:2px solid var(--surface2); color:var(--text3); font-size:11px; text-transform:uppercase; font-weight:600; }
+table.data td { padding:8px 10px; border-bottom:1px solid var(--surface2); }
+table.data tr:hover td { background:rgba(255,255,255,0.02); }
+
+.l1-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; }
+.l1-a { background:var(--l1a); }
+.l1-b { background:var(--l1b); }
+.l1-c { background:var(--l1c); }
+
+.kappa-cell { text-align:center; font-weight:600; font-size:13px; padding:6px 8px; }
+
+.tag-pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:11px; font-weight:500; margin:1px; }
+
+canvas { max-height:340px; }
+
+@media (max-width:860px) {
+  .grid-2,.grid-3,.grid-4 { grid-template-columns:1fr; }
+  .span-2 { grid-column: span 1; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ===== HERO ===== -->
+<div class="hero">
+  <h1>AI in Finance — <em>Research Frontier</em> Analysis</h1>
+  <p>An LLM-powered analysis of 567 academic papers (2022–2026), classified by 4 independent models into a policy-anchored taxonomy. This dashboard distinguishes <strong>frontiers</strong> (emerging, bursty, bridging) from merely <strong>popular</strong> topics.</p>
+  <div class="controls">
+    <select id="modelSel"></select>
+    <span style="color:var(--text3);font-size:12px" id="modelMeta"></span>
+  </div>
+</div>
+
+<!-- ===== OVERVIEW STATS ===== -->
+<div class="section">
+  <div class="grid-4" id="statsGrid"></div>
+</div>
+
+<!-- ===== FRONTIER SCORE ===== -->
+<div class="section">
+  <div class="section-title">What's actually at the frontier?</div>
+  <div class="section-subtitle">FrontierScore Ranking (2025)</div>
+  <div class="section-desc">Not what's popular — what's <em>emerging</em>. Scored by growth velocity, burst detection (Kleinberg), and cross-community bridging centrality. A high score means sudden surge + connecting disparate fields.</div>
+  <div class="card" id="frontierSection"></div>
+</div>
+
+<!-- ===== TEMPORAL + DISTRIBUTION ===== -->
+<div class="section">
+  <div class="section-title">The landscape</div>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Publication Growth by Domain</h4>
+      <canvas id="temporalChart"></canvas>
+    </div>
+    <div class="card">
+      <h4>Category Distribution</h4>
+      <canvas id="tagChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOPIC NETWORK ===== -->
+<div class="section">
+  <div class="section-title">How topics connect</div>
+  <div class="section-subtitle">Topic Co-occurrence Network</div>
+  <div class="section-desc">Node size = paper count. Edge = papers tagged with both topics. <span style="color:var(--rose)">Pulsing nodes</span> are in burst state. High-bridging nodes connect otherwise separate communities.</div>
+  <div class="card">
+    <div id="topicNet"></div>
+  </div>
+</div>
+
+<!-- ===== RQ1: BRIDGING AUTHORS ===== -->
+<div class="section">
+  <div class="section-title">RQ1 — Who bridges communities?</div>
+  <div class="section-subtitle">Cross-Domain Bridging Authors</div>
+  <div class="section-desc">Authors publishing across multiple L1 categories. You can't see this from any single paper — only the aggregate graph reveals who connects, say, DeFi/MEV research with regulatory risk research.</div>
+  <div class="card" id="bridgingSection"></div>
+</div>
+
+<!-- ===== MODEL AGREEMENT ===== -->
+<div class="section">
+  <div class="section-title">Can we trust the labels?</div>
+  <div class="section-subtitle">4-Model Agreement Analysis</div>
+  <div class="section-desc">Each LLM is treated as an independent annotator. High Cohen's Kappa (>0.6 = substantial) indicates the taxonomy is well-defined and the classification task is tractable.</div>
+  <div class="grid-3">
+    <div class="card" id="kappaCard"></div>
+    <div class="card" id="consensusCard"></div>
+    <div class="card">
+      <h4>Confidence Distribution</h4>
+      <canvas id="confChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MULTI-MODEL COMPARISON ===== -->
+<div class="section">
+  <div class="card">
+    <h4>Tag Distribution — All Models Side-by-Side</h4>
+    <canvas id="compChart"></canvas>
+  </div>
+</div>
+
+<!-- ===== TOP PAPERS ===== -->
+<div class="section">
+  <div class="section-title">Evidence</div>
+  <div class="section-subtitle">Top Cited Papers by Category</div>
+  <div class="grid-2">
+    <div class="card" id="topPapersLeft"></div>
+    <div class="card" id="topPapersRight"></div>
+  </div>
+</div>
+
+<!-- ===== ABLATION EXPERIMENTS ===== -->
+<div class="section">
+  <div class="section-title">Does prompt design matter?</div>
+  <div class="section-subtitle">Ablation Experiments</div>
+  <div class="section-desc">Three variants tested against the baseline: removing taxonomy, adding few-shot examples, removing JSON schema. Each change reveals what drives classification accuracy.</div>
+  <div class="grid-4" id="ablationGrid"></div>
+</div>
+
+<!-- ===== GOLD STANDARD ===== -->
+<div class="section">
+  <div class="section-title">Ground truth comparison</div>
+  <div class="section-subtitle">Gold Standard Evaluation</div>
+  <div class="section-desc">51 papers annotated by Gemini 2.5 Pro as expert proxy. Per-model F1 and Jaccard similarity against this gold standard.</div>
+  <div class="grid-4" id="goldGrid"></div>
+</div>
+
+<!-- ===== ERROR ANALYSIS ===== -->
+<div class="section">
+  <div class="section-title">Where models disagree</div>
+  <div class="section-subtitle">Error Taxonomy</div>
+  <div class="section-desc">79 split-vote papers classified by disagreement type. Scope disagreements (OOS vs valid) dominate, followed by within-L1 boundary ambiguity.</div>
+  <div class="grid-2">
+    <div class="card" id="errorTypesCard"></div>
+    <div class="card" id="confusionPairsCard"></div>
+  </div>
+</div>
+
+<!-- ===== SENSITIVITY ANALYSIS ===== -->
+<div class="section">
+  <div class="section-title">How robust is FrontierScore?</div>
+  <div class="section-subtitle">Parameter Sensitivity (α, β, γ)</div>
+  <div class="section-desc">64 parameter combinations tested. Kendall's τ measures rank stability against the baseline. Higher τ = more robust ranking.</div>
+  <div class="grid-3" id="sensitivityGrid"></div>
+</div>
+
+<!-- ===== RQ3: CRITICAL PAPERS ===== -->
+<div class="section">
+  <div class="section-title">RQ3 — Hidden gems vs popular peripherals</div>
+  <div class="section-subtitle">Structurally Critical Papers</div>
+  <div class="section-desc">High betweenness centrality + low citations = papers bridging communities that haven't been widely noticed yet. High citations + low centrality = popular but isolated.</div>
+  <div class="grid-2">
+    <div class="card" id="hiddenGemsCard"></div>
+    <div class="card" id="popularPeriphCard"></div>
+  </div>
+</div>
+
+<!-- ===== AGENT 2 INSIGHTS ===== -->
+<div class="section">
+  <div class="section-title">Agent 2 — KG-grounded insights</div>
+  <div class="section-subtitle">Automated Research Synthesis</div>
+  <div class="section-desc">Agent 2 reads the knowledge graph and generates structured analytical insights. Evaluated on Groundedness, Coverage, and Usefulness.</div>
+  <div class="grid-3" id="agent2ScoresGrid"></div>
+  <div class="card" style="margin-top:16px" id="agent2InsightsCard"></div>
+</div>
+
+<footer style="text-align:center;padding:32px;color:var(--text3);font-size:12px;">
+  Sun Qiyao | BUPT International School | Mid-term Prototype 2026
+</footer>
+
+</div><!-- container -->
+
+<script>
+const MODELS = ['gemini-flash','gemini-2.5-flash','seed-1.6','qwen3.5-35b'];
+const L1C = {'L1-A Markets & FMI':'#60a5fa','L1-B Intermediation & Decisioning':'#fbbf24','L1-C Governance / Risk / SupTech':'#34d399'};
+const TAGC = ['#818cf8','#a78bfa','#60a5fa','#38bdf8','#34d399','#a3e635','#fbbf24','#fb923c','#fb7185','#f472b6','#e879f9','#2dd4bf','#c084fc','#94a3b8'];
+let D, charts={}, curModel='gemini-flash';
+
+function $(id){return document.getElementById(id)}
+function l1dot(l1){
+  if(l1.includes('Markets'))return'l1-a';
+  if(l1.includes('Intermediation'))return'l1-b';
+  return'l1-c';
+}
+function l1color(l1){return L1C[l1]||'#94a3b8'}
+
+// Init
+(function(){
+  const sel=$('modelSel');
+  MODELS.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;sel.appendChild(o)});
+  sel.addEventListener('change',e=>{curModel=e.target.value;render()});
+  render();
+})();
+
+function render(){
+  D=BUNDLE_DATA[curModel];if(!D)return;
+  $('modelMeta').textContent=`${D.valid_papers} valid of ${D.total_papers} total`;
+  renderStats();renderFrontier();renderTemporal();renderTagDist();
+  renderTopicNet();renderBridging();renderAgreement();renderComparison();renderConfidence();renderTopPapers();
+  renderAblation();renderGoldStandard();renderErrorAnalysis();renderSensitivity();renderRQ3();renderAgent2();
+}
+
+function renderStats(){
+  const td=D.tag_distribution, fs=D.frontier_scores;
+  const valid=D.valid_papers, total=D.total_papers;
+  const topTag=Object.entries(td).filter(([k])=>!['ERROR','OUT_OF_SCOPE','UNKNOWN'].includes(k)).sort((a,b)=>b[1]-a[1])[0]||['?',0];
+  // Find top frontier
+  let topFS='?',topFSv=0;
+  Object.entries(fs).forEach(([tid,fd])=>{
+    const v=fd.yearly?.['2025']?.frontier_score||0;
+    if(v>topFSv){topFSv=v;topFS=tid}
+  });
+  const hc=D.confidence_distribution['2']||0;
+  $('statsGrid').innerHTML=`
+    <div class="card card-sm"><h4>Corpus</h4><div class="big-num">${total}</div><div class="sub">${valid} classified, ${total-valid} OOS/error</div></div>
+    <div class="card card-sm"><h4>Top Frontier (2025)</h4><div class="big-num" style="color:var(--rose)">${topFS}</div><div class="sub">FS = ${topFSv.toFixed(0)} — ${fs[topFS]?.label||''}</div></div>
+    <div class="card card-sm"><h4>Most Papers</h4><div class="big-num" style="color:var(--amber)">${topTag[0]}</div><div class="sub">${topTag[1]} papers (${(100*topTag[1]/total).toFixed(0)}%) — popular ≠ frontier</div></div>
+    <div class="card card-sm"><h4>High Confidence</h4><div class="big-num" style="color:var(--emerald)">${(100*hc/total).toFixed(0)}%</div><div class="sub">${hc} of ${total}</div></div>`;
+}
+
+function renderFrontier(){
+  const fs=D.frontier_scores;
+  const ranked=Object.entries(fs).map(([tid,fd])=>{
+    const yd=fd.yearly?.['2025']||{};
+    return{tid,label:fd.label,l1:fd.l1,score:yd.frontier_score||0,growth:yd.growth||0,burst:yd.burst_state||0,bridge:fd.bridging_centrality||0,count:yd.count||0};
+  }).sort((a,b)=>b.score-a.score);
+  const maxFS=Math.max(...ranked.map(r=>r.score),1);
+
+  let html=`<div class="frontier-row"><div></div><div>Topic</div><div>Papers</div><div>Growth</div><div>Burst</div><div>FrontierScore</div></div>`;
+  ranked.forEach((r,i)=>{
+    html+=`<div class="frontier-row">
+      <div class="frontier-rank">#${i+1}</div>
+      <div class="frontier-label"><span class="l1-dot ${l1dot(r.l1)}"></span>${r.tid} — ${r.label}<small>${r.l1}</small></div>
+      <div>${r.count}</div>
+      <div style="color:${r.growth>0?'var(--emerald)':'var(--text3)'}">${r.growth>0?'+':''}${r.growth}</div>
+      <div><span class="burst-badge ${r.burst?'burst-on':'burst-off'}">${r.burst?'BURST':'—'}</span></div>
+      <div><div class="fs-bar"><div class="fs-fill" style="width:${(r.score/maxFS*100).toFixed(0)}%"></div></div><span style="font-size:11px;color:var(--text2)">${r.score.toFixed(1)}</span></div>
+    </div>`;
+  });
+  $('frontierSection').innerHTML=html;
+}
+
+function renderTemporal(){
+  const ctx=$('temporalChart').getContext('2d');
+  if(charts.temporal)charts.temporal.destroy();
+  const years=Object.keys(D.temporal).sort();
+  const l1s={};
+  years.forEach(y=>{Object.entries(D.temporal[y]).forEach(([t,c])=>{
+    const m=D.taxonomy[t];if(!m)return;const l1=m.l1;
+    if(!l1s[l1])l1s[l1]={};l1s[l1][y]=(l1s[l1][y]||0)+c;
+  })});
+  charts.temporal=new Chart(ctx,{type:'bar',data:{labels:years,datasets:Object.entries(l1s).map(([l1,yc])=>({
+    label:l1.replace('L1-','').substring(0,25),data:years.map(y=>yc[y]||0),backgroundColor:l1color(l1)+'cc'
+  }))},options:{plugins:{legend:{labels:{color:'#a1a1aa',font:{size:11}}}},scales:{
+    x:{stacked:true,grid:{color:'#27272a'},ticks:{color:'#a1a1aa'}},
+    y:{stacked:true,grid:{color:'#27272a'},ticks:{color:'#a1a1aa'}}
+  }}});
+}
+
+function renderTagDist(){
+  const ctx=$('tagChart').getContext('2d');
+  if(charts.tag)charts.tag.destroy();
+  const entries=Object.entries(D.tag_distribution).filter(([k])=>!['ERROR','OUT_OF_SCOPE','UNKNOWN'].includes(k)).sort((a,b)=>b[1]-a[1]);
+  charts.tag=new Chart(ctx,{type:'bar',data:{
+    labels:entries.map(([k])=>{const t=D.taxonomy[k];return t?`${k}`:k}),
+    datasets:[{data:entries.map(([,v])=>v),backgroundColor:entries.map(([k],i)=>{
+      const t=D.taxonomy[k];return t?l1color(t.l1):TAGC[i]
+    }),borderRadius:4}]
+  },options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{
+    x:{grid:{color:'#27272a'},ticks:{color:'#a1a1aa'}},
+    y:{grid:{display:false},ticks:{color:'#fafafa',font:{size:11}}}
+  }}});
+}
+
+function renderTopicNet(){
+  const c=$('topicNet');c.innerHTML='';
+  const w=c.clientWidth,h=420;
+  const svg=d3.select(c).append('svg').attr('width',w).attr('height',h);
+
+  const defs=svg.append('defs');
+  // Glow filter for burst nodes
+  const filt=defs.append('filter').attr('id','glow');
+  filt.append('feGaussianBlur').attr('stdDeviation','4').attr('result','blur');
+  filt.append('feMerge').selectAll('feMergeNode').data(['blur','SourceGraphic']).enter().append('feMergeNode').attr('in',d=>d);
+
+  const nodes=D.topic_network.nodes.map(n=>({...n,r:Math.sqrt(n.paper_count)*3+10}));
+  const edges=D.topic_network.edges.map(e=>({...e}));
+  const nm={};nodes.forEach(n=>nm[n.id]=n);
+  const links=edges.filter(e=>nm[e.source]&&nm[e.target]).map(e=>({source:nm[e.source],target:nm[e.target],weight:e.weight}));
+
+  const sim=d3.forceSimulation(nodes)
+    .force('link',d3.forceLink(links).distance(90))
+    .force('charge',d3.forceManyBody().strength(-400))
+    .force('center',d3.forceCenter(w/2,h/2))
+    .force('collision',d3.forceCollide().radius(d=>d.r+8));
+
+  const link=svg.selectAll('line').data(links).enter().append('line')
+    .attr('stroke','#3f3f46').attr('stroke-width',d=>Math.max(1,Math.sqrt(d.weight)*1.5)).attr('stroke-opacity',0.5);
+
+  const node=svg.selectAll('circle.node').data(nodes).enter().append('circle').attr('class','node')
+    .attr('r',d=>d.r).attr('fill',d=>l1color(d.l1))
+    .attr('fill-opacity',d=>d.is_burst?0.9:0.6)
+    .attr('stroke',d=>d.is_burst?'#fb7185':'#fff')
+    .attr('stroke-width',d=>d.is_burst?3:1)
+    .attr('filter',d=>d.is_burst?'url(#glow)':'none')
+    .attr('cursor','pointer')
+    .call(d3.drag()
+      .on('start',(ev,d)=>{if(!ev.active)sim.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y})
+      .on('drag',(ev,d)=>{d.fx=ev.x;d.fy=ev.y})
+      .on('end',(ev,d)=>{if(!ev.active)sim.alphaTarget(0);d.fx=null;d.fy=null})
+    );
+
+  node.append('title').text(d=>`${d.id}: ${d.label}\nPapers: ${d.paper_count}\nFS: ${d.frontier_score?.toFixed(1)||'?'}\nBurst: ${d.is_burst?'YES':'no'}\nBridging: ${d.bridging?.toFixed(3)||'?'}`);
+
+  const label=svg.selectAll('text.label').data(nodes).enter().append('text').attr('class','label')
+    .text(d=>d.id).attr('font-size',11).attr('font-weight',600).attr('fill','#fafafa')
+    .attr('text-anchor','middle').attr('dy',-4).style('pointer-events','none');
+
+  sim.on('tick',()=>{
+    link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+    node.attr('cx',d=>Math.max(d.r,Math.min(w-d.r,d.x))).attr('cy',d=>Math.max(d.r,Math.min(h-d.r,d.y)));
+    label.attr('x',d=>d.x).attr('y',d=>d.y-d.r-6);
+  });
+}
+
+function renderBridging(){
+  const authors=D.bridging_authors||[];
+  let html=`<table class="data"><tr><th>Author</th><th>Topics Spanned</th><th>L1 Categories</th><th>Papers</th></tr>`;
+  authors.slice(0,15).forEach(a=>{
+    html+=`<tr><td>${a.name}</td><td>${a.topics.map(t=>`<span class="tag-pill" style="background:${l1color(D.taxonomy[t]?.l1||'')}22;color:${l1color(D.taxonomy[t]?.l1||'')}">${t}</span>`).join('')}</td><td>${a.l1_count}</td><td>${a.paper_count}</td></tr>`;
+  });
+  html+='</table>';
+  $('bridgingSection').innerHTML=html;
+}
+
+function renderAgreement(){
+  const comp=BUNDLE_DATA['comparison_summary'];
+  if(!comp){$('kappaCard').innerHTML='<h4>Kappa Matrix</h4><p style="color:var(--text3)">No data</p>';$('consensusCard').innerHTML='';return}
+
+  // Kappa matrix
+  const ms=comp.models, kp=comp.pairwise_kappa;
+  let h=`<h4>Pairwise Cohen's Kappa</h4><table class="data"><tr><th></th>${ms.map(m=>`<th style="font-size:10px">${m.split('-')[0]}</th>`).join('')}</tr>`;
+  ms.forEach(m1=>{
+    h+=`<tr><td style="font-size:10px;font-weight:600">${m1.split('-')[0]}</td>`;
+    ms.forEach(m2=>{
+      if(m1===m2){h+=`<td class="kappa-cell" style="color:var(--text3)">—</td>`}
+      else{
+        const k=kp[`${m1}_vs_${m2}`]||kp[`${m2}_vs_${m1}`]||0;
+        const c=k>0.8?'var(--emerald)':k>0.6?'var(--amber)':'var(--rose)';
+        h+=`<td class="kappa-cell" style="color:${c}">${k.toFixed(2)}</td>`;
+      }
+    });
+    h+='</tr>';
+  });
+  h+='</table>';
+  $('kappaCard').innerHTML=h;
+
+  // Consensus
+  const ag=comp.agreement_distribution, tot=comp.common_papers;
+  const u4=ag['4_of_4']||0,u3=ag['3_of_4']||0,u2=ag['2_of_4']||0;
+  $('consensusCard').innerHTML=`
+    <h4>Consensus Strength</h4>
+    <div style="margin:16px 0"><div class="big-num" style="color:var(--emerald)">${(100*(u4+u3)/tot).toFixed(0)}%</div><div class="sub">3/4+ models agree</div></div>
+    <div style="display:flex;gap:16px">
+      <div><div style="font-size:20px;font-weight:700">${u4}</div><div style="font-size:11px;color:var(--text3)">4/4 unanimous</div></div>
+      <div><div style="font-size:20px;font-weight:700">${u3}</div><div style="font-size:11px;color:var(--text3)">3/4 majority</div></div>
+      <div><div style="font-size:20px;font-weight:700">${u2}</div><div style="font-size:11px;color:var(--text3)">2/4 split</div></div>
+    </div>
+    <div style="margin-top:12px">
+      <h4 style="margin-bottom:4px">OOS Rate by Model</h4>
+      ${ms.map(m=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0"><span>${m}</span><span style="color:var(--text2)">${(100*comp.oos_rates[m]/tot).toFixed(1)}%</span></div>`).join('')}
+    </div>`;
+}
+
+function renderComparison(){
+  const ctx=$('compChart').getContext('2d');
+  if(charts.comp)charts.comp.destroy();
+  const ms=MODELS.filter(m=>BUNDLE_DATA[m]);
+  const allTags=new Set();
+  ms.forEach(m=>{Object.keys(BUNDLE_DATA[m].tag_distribution).forEach(t=>{if(!['ERROR','OUT_OF_SCOPE','UNKNOWN'].includes(t))allTags.add(t)})});
+  const tags=[...allTags].sort();
+  charts.comp=new Chart(ctx,{type:'bar',data:{labels:tags,datasets:ms.map((m,i)=>({
+    label:m,data:tags.map(t=>BUNDLE_DATA[m].tag_distribution[t]||0),
+    backgroundColor:TAGC[i]+'88',borderColor:TAGC[i],borderWidth:1
+  }))},options:{plugins:{legend:{labels:{color:'#a1a1aa',font:{size:11}}}},scales:{
+    x:{grid:{color:'#27272a'},ticks:{color:'#a1a1aa',font:{size:10}}},
+    y:{grid:{color:'#27272a'},ticks:{color:'#a1a1aa'}}
+  }}});
+}
+
+function renderConfidence(){
+  const ctx=$('confChart').getContext('2d');
+  if(charts.conf)charts.conf.destroy();
+  const ms=MODELS.filter(m=>BUNDLE_DATA[m]);
+  const keys=['2','1','0'],labels=['High','Medium','Low'],colors=['#34d399','#fbbf24','#fb7185'];
+  charts.conf=new Chart(ctx,{type:'bar',data:{labels:ms.map(m=>m.substring(0,12)),datasets:keys.map((k,i)=>({
+    label:labels[i],data:ms.map(m=>{const d=BUNDLE_DATA[m].confidence_distribution;const t=Object.values(d).reduce((a,b)=>a+b,0);return t?(d[k]||0)/t*100:0}),
+    backgroundColor:colors[i]
+  }))},options:{plugins:{legend:{labels:{color:'#a1a1aa'}}},scales:{
+    x:{stacked:true,grid:{color:'#27272a'},ticks:{color:'#a1a1aa'}},
+    y:{stacked:true,grid:{color:'#27272a'},ticks:{color:'#a1a1aa',callback:v=>v+'%'},max:100}
+  }}});
+}
+
+function renderAblation(){
+  const abl=BUNDLE_DATA['ablation_results'];
+  if(!abl||!abl.results)return;
+  const el=$('ablationGrid');
+  let h='';
+  const variants=[
+    {key:'baseline',name:'Baseline',desc:'Full taxonomy + JSON + 0-shot'},
+    {key:'a1_no_taxonomy',name:'A1: No Taxonomy',desc:'Free tagging, no constraints'},
+    {key:'a2_few_shot',name:'A2: Few-Shot',desc:'3 examples in prompt'},
+    {key:'a3_no_schema',name:'A3: No Schema',desc:'Free-form text output'},
+  ];
+  variants.forEach(v=>{
+    const m=abl.results[v.key]?.metrics||{};
+    const acc=(m.accuracy||0)*100;
+    const f1=(m.macro_f1||0);
+    const color=acc>=90?'var(--emerald)':acc>=70?'var(--amber)':'var(--rose)';
+    h+=`<div class="card card-sm"><h4>${v.name}</h4><div class="big-num" style="color:${color}">${acc.toFixed(1)}%</div><div class="sub">${v.desc}</div><div class="sub">F1: ${f1.toFixed(3)}</div></div>`;
+  });
+  el.innerHTML=h;
+}
+
+function renderGoldStandard(){
+  const gold=BUNDLE_DATA['gold_annotations'];
+  if(!gold||!gold.model_metrics)return;
+  const el=$('goldGrid');
+  let h='';
+  const models=['gemini-flash','gemini-2.5-flash','seed-1.6','qwen3.5-35b'];
+  models.forEach(m=>{
+    const d=gold.model_metrics[m]||{};
+    const acc=(d.accuracy||0)*100;
+    const f1=d.macro_f1||0;
+    const jac=d.jaccard||0;
+    const color=acc>=70?'var(--emerald)':acc>=50?'var(--amber)':'var(--rose)';
+    h+=`<div class="card card-sm"><h4>${m}</h4><div class="big-num" style="color:${color}">${acc.toFixed(1)}%</div><div class="sub">F1: ${f1.toFixed(3)} | Jaccard: ${jac.toFixed(3)}</div></div>`;
+  });
+  el.innerHTML=h;
+}
+
+function renderErrorAnalysis(){
+  const err=BUNDLE_DATA['error_analysis'];
+  if(!err)return;
+  // Error types
+  const et=$('errorTypesCard');
+  let h='<h4>Split-Vote Error Types</h4><table class="data"><tr><th>Type</th><th>Count</th><th>%</th></tr>';
+  const sv=err.error_types?.split_vote||{};
+  const total=Object.values(sv).reduce((a,b)=>a+b,0);
+  Object.entries(sv).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{
+    h+=`<tr><td style="font-size:12px">${k.replace(/_/g,' ')}</td><td>${v}</td><td>${(v/total*100).toFixed(1)}%</td></tr>`;
+  });
+  h+='</table>';
+  et.innerHTML=h;
+
+  // Confusion pairs
+  const cp=$('confusionPairsCard');
+  h='<h4>Most Confused Tag Pairs</h4><table class="data"><tr><th>Pair</th><th>Count</th><th>Cross-L1?</th></tr>';
+  (err.confusion_pairs||[]).slice(0,10).forEach(p=>{
+    const cross=p.cross_l1?'<span style="color:var(--rose)">YES</span>':'no';
+    h+=`<tr><td style="font-size:12px">${p.tag1} ↔ ${p.tag2}</td><td>${p.count}</td><td>${cross}</td></tr>`;
+  });
+  h+='</table>';
+  cp.innerHTML=h;
+}
+
+function renderSensitivity(){
+  const sens=BUNDLE_DATA['sensitivity_analysis'];
+  if(!sens)return;
+  const el=$('sensitivityGrid');
+  const gs=sens.grid_search||{};
+  const ts=gs.kendall_tau_stats||{};
+  let h='';
+  h+=`<div class="card card-sm"><h4>Mean Kendall's τ</h4><div class="big-num" style="color:var(--emerald)">${(ts.mean||0).toFixed(3)}</div><div class="sub">Higher = more stable ranking</div></div>`;
+  h+=`<div class="card card-sm"><h4>τ Range</h4><div class="big-num" style="color:var(--amber)">${(ts.min||0).toFixed(3)}–${(ts.max||0).toFixed(3)}</div><div class="sub">Min to max across 64 combos</div></div>`;
+  h+=`<div class="card card-sm"><h4>Top-3 Stability</h4><div class="big-num" style="color:var(--indigo)">${gs.top3_stability||'?'}</div><div class="sub">Combos with same top-3</div></div>`;
+  el.innerHTML=h;
+}
+
+function renderRQ3(){
+  const rq=BUNDLE_DATA['rq_analysis'];
+  if(!rq||!rq.rq3_critical_papers)return;
+  const gems=$('hiddenGemsCard');
+  let h='<h4>Hidden Gems (High BC, Low Cites)</h4><table class="data"><tr><th>Paper</th><th>BC</th><th>Cites</th><th>Tag</th></tr>';
+  (rq.rq3_critical_papers.hidden_gems||[]).slice(0,8).forEach(p=>{
+    h+=`<tr><td style="font-size:11px">${(p.title||'').substring(0,50)}...</td><td>${p.betweenness.toFixed(4)}</td><td>${p.citationCount}</td><td>${p.primary_tag}</td></tr>`;
+  });
+  h+='</table>';
+  gems.innerHTML=h;
+
+  const pop=$('popularPeriphCard');
+  h='<h4>Popular but Peripheral (High Cites, Low BC)</h4><table class="data"><tr><th>Paper</th><th>BC</th><th>Cites</th><th>Tag</th></tr>';
+  (rq.rq3_critical_papers.popular_peripheral||[]).slice(0,8).forEach(p=>{
+    h+=`<tr><td style="font-size:11px">${(p.title||'').substring(0,50)}...</td><td>${p.betweenness.toFixed(4)}</td><td>${p.citationCount}</td><td>${p.primary_tag}</td></tr>`;
+  });
+  h+='</table>';
+  pop.innerHTML=h;
+}
+
+function mdToHtml(md){
+  // Simple markdown to HTML: headers, bold, italic, lists, line breaks
+  return md
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^### (.+)$/gm,'<h5 style="margin:12px 0 4px;color:var(--text)">$1</h5>')
+    .replace(/^## (.+)$/gm,'<h4 style="margin:14px 0 6px;color:var(--text)">$1</h4>')
+    .replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong style="color:var(--text)">$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/^[\-\*] (.+)$/gm,'<div style="padding-left:16px;position:relative"><span style="position:absolute;left:4px">•</span>$1</div>')
+    .replace(/^\d+\. (.+)$/gm,'<div style="padding-left:16px">$1</div>')
+    .replace(/\n\n/g,'<br><br>')
+    .replace(/\n/g,'<br>');
+}
+
+function renderAgent2(){
+  const a2=BUNDLE_DATA['agent2_insights'];
+  if(!a2)return;
+  const scores=$('agent2ScoresGrid');
+  const os=a2.overall_scores||{};
+  let h='';
+  const dimLabels={groundedness:'Groundedness (扎实度)',coverage:'Coverage (覆盖度)',usefulness:'Usefulness (实用度)'};
+  ['groundedness','coverage','usefulness'].forEach(dim=>{
+    const val=os[dim]||0;
+    const color=val>=4?'var(--emerald)':val>=3?'var(--amber)':'var(--rose)';
+    h+=`<div class="card card-sm"><h4>${dimLabels[dim]||dim}</h4><div class="big-num" style="color:${color}">${val.toFixed(1)}<span style="font-size:16px;color:var(--text3)">/5</span></div><div class="sub">${val>=4?'Strong':'Needs improvement'}</div></div>`;
+  });
+  scores.innerHTML=h;
+
+  const card=$('agent2InsightsCard');
+  const insights=a2.insights||{};
+  const evalScores=a2.evaluation_scores||{};
+  const sections=[
+    {key:'executive_summary',title:'Executive Summary',icon:'📋'},
+    {key:'rq_findings',title:'Research Question Findings',icon:'🔬'},
+    {key:'policy_implications',title:'Policy Implications',icon:'📜'},
+    {key:'methodology_reflection',title:'Methodology Reflection',icon:'🔍'}
+  ];
+  h='';
+  sections.forEach((sec,i)=>{
+    const text=insights[sec.key]||'';
+    const es=evalScores[sec.key]||{};
+    const g=es.groundedness>=0?es.groundedness:'?';
+    const c=es.coverage>=0?es.coverage:'?';
+    const u=es.usefulness>=0?es.usefulness:'?';
+    const rendered=mdToHtml(text);
+    const collapsed=text.length>800;
+    const id='a2sec_'+i;
+    h+=`<div style="border:1px solid var(--border);border-radius:10px;margin-bottom:16px;overflow:hidden">`;
+    h+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:var(--surface2);cursor:pointer" onclick="var el=document.getElementById('${id}');el.style.display=el.style.display==='none'?'block':'none';this.querySelector('.arrow').textContent=el.style.display==='none'?'▸':'▾'">`;
+    h+=`<div><span style="margin-right:8px">${sec.icon}</span><strong>${sec.title}</strong></div>`;
+    h+=`<div style="display:flex;align-items:center;gap:12px"><span style="font-size:11px;color:var(--text3)">G:${g} C:${c} U:${u}</span><span class="arrow" style="color:var(--text3)">▾</span></div>`;
+    h+=`</div>`;
+    h+=`<div id="${id}" style="padding:16px 20px;font-size:13px;color:var(--text2);line-height:1.7">${rendered}</div>`;
+    h+=`</div>`;
+  });
+  card.innerHTML=h;
+}
+
+function renderTopPapers(){
+  const cats=Object.keys(D.top_papers||{}).sort();
+  const half=Math.ceil(cats.length/2);
+  const renderHalf=(el,slice)=>{
+    let h='';
+    slice.forEach(cat=>{
+      const t=D.taxonomy[cat];
+      h+=`<h4 style="margin-top:12px"><span class="l1-dot ${l1dot(t?.l1||'')}"></span>${cat} — ${t?.label||cat}</h4>`;
+      h+=`<table class="data"><tr><th>Title</th><th>Year</th><th>Cites</th></tr>`;
+      (D.top_papers[cat]||[]).forEach(p=>{
+        h+=`<tr><td style="font-size:12px">${p.title.substring(0,65)}${p.title.length>65?'...':''}</td><td>${p.year||'-'}</td><td>${p.citations}</td></tr>`;
+      });
+      h+='</table>';
+    });
+    el.innerHTML=h;
+  };
+  renderHalf($('topPapersLeft'),cats.slice(0,half));
+  renderHalf($('topPapersRight'),cats.slice(half));
+}
+</script>
+</body>
+</html>
