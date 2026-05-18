@@ -11,14 +11,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 :root {
-  --bg: #09090b; --surface: #18181b; --surface2: #27272a;
-  --border: #3f3f46; --text: #fafafa; --text2: #a1a1aa; --text3: #71717a;
-  --indigo: #818cf8; --indigo-dim: rgba(129,140,248,0.15);
-  --blue: #60a5fa; --blue-dim: rgba(96,165,250,0.15);
-  --amber: #fbbf24; --amber-dim: rgba(251,191,36,0.15);
-  --emerald: #34d399; --emerald-dim: rgba(52,211,153,0.15);
-  --rose: #fb7185; --rose-dim: rgba(251,113,133,0.15);
-  --l1a: #60a5fa; --l1b: #fbbf24; --l1c: #34d399;
+  --bg: #f8fafc; --surface: #ffffff; --surface2: #f1f5f9;
+  --border: #dbe3ef; --text: #0f172a; --text2: #475569; --text3: #64748b;
+  --indigo: #4f46e5; --indigo-dim: rgba(79,70,229,0.10);
+  --blue: #2563eb; --blue-dim: rgba(37,99,235,0.10);
+  --amber: #d97706; --amber-dim: rgba(217,119,6,0.12);
+  --emerald: #059669; --emerald-dim: rgba(5,150,105,0.12);
+  --rose: #e11d48; --rose-dim: rgba(225,29,72,0.10);
+  --l1a: #2563eb; --l1b: #d97706; --l1c: #059669;
 }
 * { margin:0; padding:0; box-sizing:border-box; }
 body { font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
@@ -43,7 +43,7 @@ body { font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var
 .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
 .span-2 { grid-column: span 2; }
 
-.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:24px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
 .card-sm { padding:16px 20px; }
 .card h4 { font-size:12px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
 .card .big-num { font-size:36px; font-weight:800; line-height:1.1; }
@@ -61,15 +61,68 @@ body { font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var
 .fs-bar { height:6px; border-radius:3px; background:var(--surface2); overflow:hidden; }
 .fs-fill { height:100%; border-radius:3px; background:linear-gradient(90deg, var(--indigo), var(--rose)); }
 
-/* -- TOPIC NETWORK -- */
-#topicNet { width:100%; height:420px; }
-#topicNet svg { width:100%; height:100%; }
+/* -- AUTHOR MOVEMENT SANKEY -- */
+.movement-head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:12px; }
+.movement-controls { display:flex; gap:10px; }
+.movement-controls label { display:grid; gap:5px; color:var(--text3); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; }
+.movement-controls select { min-width:86px; background:var(--surface); color:var(--text); border:1px solid var(--border); padding:7px 10px; border-radius:8px; font-size:13px; font-family:inherit; }
+.movement-meta { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:10px 0 14px; border-bottom:1px solid var(--surface2); }
+.movement-legend { display:flex; flex-wrap:wrap; gap:10px 16px; color:var(--text2); font-size:12px; font-weight:600; }
+.swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; }
+.swatch.a { background:var(--l1a); }
+.swatch.b { background:var(--l1b); }
+.swatch.c { background:var(--l1c); }
+.line-sample { display:inline-block; width:28px; height:4px; border-radius:8px; margin-right:7px; background:rgba(71,85,105,0.32); vertical-align:3px; }
+#movementSummary { color:var(--text); font-size:12px; font-weight:700; white-space:nowrap; }
+.movement-wrap { position:relative; height:620px; margin-top:8px; }
+#movementSankey { width:100%; height:100%; display:block; }
+.move-node { stroke-width:1.3; }
+.move-node-label { fill:var(--text); font-size:16px; font-weight:800; }
+.move-node-sub { fill:var(--text2); font-size:12px; font-weight:600; }
+.move-node-value { fill:var(--text2); font-size:12px; font-weight:800; }
+.move-side-label,.move-group-label { fill:var(--text3); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; }
+.move-group-rule { stroke:var(--surface2); stroke-dasharray:4 5; }
+.move-link { fill:none; cursor:pointer; stroke-linecap:round; mix-blend-mode:normal; transition:opacity .15s ease, stroke-width .15s ease; }
+.move-link.cross { opacity:.62; }
+.move-link.internal { opacity:.16; }
+.move-link.dimmed { opacity:.04; }
+.move-link.selected { opacity:.95; stroke:#0f172a; }
+.move-link:hover { opacity:.9; }
+.move-link-label { pointer-events:none; fill:var(--text); font-size:12px; font-weight:900; paint-order:stroke; stroke:var(--bg); stroke-width:5px; }
+.move-tooltip { position:absolute; z-index:5; max-width:390px; padding:12px 13px; border:1px solid var(--border); border-radius:8px; background:rgba(255,255,255,.98); box-shadow:0 18px 42px rgba(15,23,42,.18); color:var(--text); font-size:13px; line-height:1.42; }
+.move-tooltip strong { display:block; margin-bottom:5px; font-size:15px; }
+.move-tooltip .muted { color:var(--text2); }
+.frontier-callout { margin-top:12px; padding:14px 16px; border:1px solid rgba(52,211,153,.28); border-radius:8px; background:rgba(52,211,153,.08); color:var(--text2); font-size:13px; }
+.frontier-callout strong { color:var(--emerald); }
 
 /* -- TABLES -- */
 table.data { width:100%; border-collapse:collapse; font-size:13px; }
 table.data th { text-align:left; padding:8px 10px; border-bottom:2px solid var(--surface2); color:var(--text3); font-size:11px; text-transform:uppercase; font-weight:600; }
 table.data td { padding:8px 10px; border-bottom:1px solid var(--surface2); }
-table.data tr:hover td { background:rgba(255,255,255,0.02); }
+table.data tr:hover td { background:rgba(15,23,42,0.035); }
+
+/* -- TOPIC STRUCTURE MAP -- */
+.topic-edge { fill:none; stroke-linecap:round; cursor:pointer; transition:opacity .15s ease, stroke-width .15s ease; }
+.topic-edge:hover { opacity:.92; }
+.topic-edge.dimmed { opacity:.08; }
+.topic-node { cursor:pointer; transition:opacity .15s ease, transform .15s ease; }
+.topic-node:hover { opacity:.92; }
+.topic-node circle.main { stroke-width:2; }
+.topic-node circle.frontier-ring { fill:none; stroke:var(--emerald); stroke-width:4; stroke-dasharray:7 5; }
+.topic-label { fill:var(--text); font-size:16px; font-weight:800; text-anchor:middle; pointer-events:none; }
+.topic-sub { fill:var(--text2); font-size:11px; font-weight:700; text-anchor:middle; pointer-events:none; }
+.topic-lane-title { fill:var(--text3); font-size:12px; font-weight:900; text-transform:uppercase; letter-spacing:.7px; text-anchor:middle; }
+.topic-lane-rule { stroke:var(--border); stroke-width:1; stroke-dasharray:4 6; }
+.topic-note { fill:var(--text2); font-size:12px; font-weight:700; text-anchor:middle; }
+.trend-node { stroke-width:1.4; }
+.trend-node-label { fill:var(--text); font-size:15px; font-weight:900; }
+.trend-node-name { fill:var(--text2); font-size:11px; font-weight:700; }
+.trend-node-count { fill:var(--text); font-size:12px; font-weight:900; }
+.trend-link { fill:none; stroke-linecap:round; cursor:pointer; transition:opacity .15s ease; }
+.trend-link.same { opacity:.44; }
+.trend-link.related { opacity:.26; }
+.trend-link:hover { opacity:.8; }
+.trend-side-title { fill:var(--text); font-size:18px; font-weight:900; text-anchor:middle; }
 
 .l1-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; }
 .l1-a { background:var(--l1a); }
@@ -80,11 +133,58 @@ table.data tr:hover td { background:rgba(255,255,255,0.02); }
 
 .tag-pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:11px; font-weight:500; margin:1px; }
 
+.share-layout { display:grid; gap:18px; }
+.share-mosaic { display:flex; height:58px; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--surface2); }
+.share-segment { height:100%; min-width:2px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:900; text-shadow:0 1px 2px rgba(15,23,42,.35); }
+.share-list { display:grid; gap:7px; }
+.share-row { display:grid; grid-template-columns:42px 1fr 64px; gap:10px; align-items:center; font-size:12px; }
+.share-code { font-weight:800; color:var(--text); }
+.share-track { height:10px; border-radius:999px; background:var(--surface2); overflow:hidden; }
+.share-fill { height:100%; border-radius:999px; }
+.share-value { color:var(--text2); text-align:right; font-weight:700; }
+
+.author-layout { display:grid; grid-template-columns:1.55fr .95fr; gap:18px; align-items:start; }
+.author-controls { display:grid; grid-template-columns:1.35fr .7fr .75fr .75fr; gap:10px; margin-bottom:14px; }
+.author-controls label { display:grid; gap:5px; color:var(--text3); font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; }
+.author-controls input,.author-controls select { width:100%; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:8px; padding:8px 10px; font:inherit; font-size:13px; }
+.author-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+.author-stat { border:1px solid var(--border); border-radius:8px; background:var(--surface2); padding:10px 12px; }
+.author-stat strong { display:block; font-size:20px; line-height:1.1; }
+.author-stat span { color:var(--text3); font-size:11px; font-weight:700; text-transform:uppercase; }
+.author-grid-head { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--text2); font-size:12px; font-weight:700; margin:6px 0 12px; }
+.author-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; max-height:720px; overflow:auto; padding-right:4px; }
+.author-card { border:1px solid var(--border); border-radius:8px; background:linear-gradient(180deg,#fff,#f8fafc); padding:10px; cursor:pointer; transition:border-color .15s ease, box-shadow .15s ease, transform .15s ease; min-width:0; }
+.author-card:hover { border-color:rgba(79,70,229,.45); box-shadow:0 8px 18px rgba(15,23,42,.08); transform:translateY(-1px); }
+.author-card.selected { border-color:var(--indigo); box-shadow:0 0 0 2px rgba(79,70,229,.14); }
+.author-card-top { display:flex; gap:9px; align-items:center; min-width:0; }
+.author-glyph { width:54px; height:54px; flex:0 0 auto; }
+.author-name { font-size:12px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.author-meta { color:var(--text3); font-size:11px; margin-top:1px; }
+.author-year-strip { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; margin-top:8px; }
+.author-year-cell { height:6px; border-radius:4px; background:var(--surface2); }
+.author-topic-dots { display:flex; flex-wrap:wrap; gap:3px; margin-top:8px; }
+.author-dot { width:7px; height:7px; border-radius:50%; background:#e2e8f0; }
+.author-detail h4 { margin:0 0 6px; color:var(--text); font-size:18px; line-height:1.2; overflow-wrap:anywhere; }
+.author-badges { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 14px; }
+.author-badge { border:1px solid var(--border); background:var(--surface2); border-radius:8px; padding:3px 7px; font-size:11px; color:var(--text2); font-weight:700; }
+.author-bar-row { display:grid; grid-template-columns:78px 1fr 34px; gap:8px; align-items:center; margin:7px 0; font-size:12px; }
+.author-bar-track { height:8px; background:var(--surface2); border-radius:999px; overflow:hidden; }
+.author-bar-fill { height:100%; border-radius:999px; }
+.author-paper-list { padding-left:18px; margin:8px 0 0; font-size:12px; color:var(--text2); }
+.author-paper-list li { margin-bottom:8px; }
+.author-paper-meta { display:block; color:var(--text3); font-size:11px; margin-top:2px; }
+
 canvas { max-height:340px; }
 
 @media (max-width:860px) {
   .grid-2,.grid-3,.grid-4 { grid-template-columns:1fr; }
+  .share-layout,.author-layout { grid-template-columns:1fr; }
+  .author-controls,.author-stats { grid-template-columns:1fr 1fr; }
   .span-2 { grid-column: span 1; }
+  .movement-head,.movement-meta { display:block; }
+  .movement-controls { margin-top:12px; justify-content:flex-start; }
+  #movementSummary { margin-top:8px; white-space:normal; }
+  .movement-wrap { height:720px; }
 }
 </style>
 </head>
@@ -94,8 +194,9 @@ canvas { max-height:340px; }
 <!-- ===== HERO ===== -->
 <div class="hero">
   <h1>AI in Finance — <em>Research Frontier</em> Analysis</h1>
-  <p>An LLM-powered analysis of 567 academic papers (2022–2026), classified by 4 independent models into a policy-anchored taxonomy. This dashboard distinguishes <strong>frontiers</strong> (emerging, bursty, bridging) from merely <strong>popular</strong> topics.</p>
+  <p id="heroDesc">An LLM-powered analysis of AI-in-Finance academic papers, classified by 4 independent models into a policy-anchored taxonomy.</p>
   <div class="controls">
+    <select id="versionSel"></select>
     <select id="modelSel"></select>
     <span style="color:var(--text3);font-size:12px" id="modelMeta"></span>
   </div>
@@ -109,7 +210,7 @@ canvas { max-height:340px; }
 <!-- ===== FRONTIER SCORE ===== -->
 <div class="section">
   <div class="section-title">What's actually at the frontier?</div>
-  <div class="section-subtitle">FrontierScore Ranking (2025)</div>
+  <div class="section-subtitle">FrontierScore Ranking</div>
   <div class="section-desc">Not what's popular — what's <em>emerging</em>. Scored by growth velocity, burst detection (Kleinberg), and cross-community bridging centrality. A high score means sudden surge + connecting disparate fields.</div>
   <div class="card" id="frontierSection"></div>
 </div>
@@ -129,13 +230,67 @@ canvas { max-height:340px; }
   </div>
 </div>
 
-<!-- ===== TOPIC NETWORK ===== -->
+<!-- ===== L2 SHARE ===== -->
 <div class="section">
-  <div class="section-title">How topics connect</div>
-  <div class="section-subtitle">Topic Co-occurrence Network</div>
-  <div class="section-desc">Node size = paper count. Edge = papers tagged with both topics. <span style="color:var(--rose)">Pulsing nodes</span> are in burst state. High-bridging nodes connect otherwise separate communities.</div>
+  <div class="section-title">Publication share</div>
+  <div class="section-subtitle">L2 Topic Proportion, 2022–2026</div>
+  <div class="section-desc">The proportion chart uses valid primary L2 labels only. It shows which of the 13 subfields dominate total publication volume across the selected dataset.</div>
   <div class="card">
-    <div id="topicNet"></div>
+    <div class="share-layout">
+      <div class="share-mosaic" id="shareMosaic" aria-label="Stacked proportion bar for L2 topic share"></div>
+      <div class="share-list" id="shareList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== AUTHOR MOVEMENT SANKEY ===== -->
+<div class="section">
+  <div class="movement-head">
+    <div>
+      <div class="section-title">Knowledge graph</div>
+      <div class="section-subtitle">L2 Trend Flow Sankey</div>
+      <div class="section-desc">Left nodes show the L2 paper distribution in the selected From year, right nodes show the selected To year. Node height is proportional to paper count, so growth, decline and emerging subfields are visible directly.</div>
+    </div>
+    <div class="movement-controls">
+      <label>From<select id="movementStart"></select></label>
+      <label>To<select id="movementEnd"></select></label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="movement-meta">
+      <div class="movement-legend">
+        <span><i class="swatch a"></i>A Markets & FMI</span>
+        <span><i class="swatch b"></i>B Intermediation & Decisioning</span>
+        <span><i class="swatch c"></i>C Governance / Risk / SupTech</span>
+        <span><i class="line-sample"></i>colored band = same L2 trend, grey band = strong topic relation</span>
+      </div>
+      <div id="movementSummary"></div>
+    </div>
+    <div class="movement-wrap">
+      <svg id="movementSankey" viewBox="0 0 1600 980" role="img" aria-label="Sankey diagram of L2 topic trends between selected years"></svg>
+      <div id="movementTooltip" class="move-tooltip" hidden></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== AUTHOR GLYPH GRID ===== -->
+<div class="section">
+  <div class="section-title">Authors</div>
+  <div class="section-subtitle">Author Glyph Grid</div>
+  <div class="section-desc">Each scholar is encoded as a compact glyph: the three sectors represent L1 coverage, the small dots represent L2 breadth, and the year strip shows activity from 2022 to 2026.</div>
+  <div class="author-layout">
+    <div class="card">
+      <div class="author-controls">
+        <label>Search<input id="authorSearch" type="search" placeholder="Author name or L2 tag"></label>
+        <label>Status<select id="authorStatus"><option value="all">All authors</option><option value="bridge">Bridge only</option><option value="triple">Triple-domain</option><option value="dual">Dual-domain</option><option value="single">Single-domain</option><option value="untagged">Untagged</option></select></label>
+        <label>Pair<select id="authorPairFilter"><option value="all">All pairs</option></select></label>
+        <label>Sort<select id="authorSort"><option value="bridgeScore">Bridge score</option><option value="paperCount">Paper count</option><option value="citationCount">Citations</option><option value="l2Count">L2 breadth</option><option value="firstYear">First year</option><option value="name">Name</option></select></label>
+      </div>
+      <div class="author-stats" id="authorStats"></div>
+      <div class="author-grid-head"><span>Glyph grid</span><span id="authorVisibleCount"></span></div>
+      <div class="author-grid" id="authorGlyphGrid"></div>
+    </div>
+    <div class="card author-detail" id="authorDetail"></div>
   </div>
 </div>
 
@@ -235,19 +390,45 @@ canvas { max-height:340px; }
   <div class="card" style="margin-top:16px" id="agent2InsightsCard"></div>
 </div>
 
+<!-- ===== TAXONOMY & POLICY ANCHORS ===== -->
+<div class="section">
+  <div class="section-title">Methodology foundation</div>
+  <div class="section-subtitle">Policy-Anchored Taxonomy</div>
+  <div class="section-desc">The 3 L1 × 13 L2 taxonomy is anchored to six institutional reports published in 2025 by the FSB, OECD, Bank of England, BIS/FSI, ESMA, and IMF. Each category's inclusion and exclusion criteria are derived from the risk taxonomies and policy frameworks in these reports.</div>
+
+  <!-- Policy Anchor Sources -->
+  <div class="grid-3" id="policySourcesGrid"></div>
+
+  <!-- Full Taxonomy Table -->
+  <div class="card" style="margin-top:20px" id="taxonomyFullCard"></div>
+
+  <!-- Agent 1 System Prompt -->
+  <div class="card" style="margin-top:20px" id="agentPromptCard"></div>
+</div>
+
 <footer style="text-align:center;padding:32px;color:var(--text3);font-size:12px;">
-  Sun Qiyao | BUPT International School | Mid-term Prototype 2026
+  Sun Qiyao | BUPT International School | Final Interactive Dashboard 2026
 </footer>
 
 </div><!-- container -->
 
 <script>
 const MODELS = ['gemini-flash','gemini-2.5-flash','seed-1.6','qwen3.5-35b'];
-const L1C = {'L1-A Markets & FMI':'#60a5fa','L1-B Intermediation & Decisioning':'#fbbf24','L1-C Governance / Risk / SupTech':'#34d399'};
-const TAGC = ['#818cf8','#a78bfa','#60a5fa','#38bdf8','#34d399','#a3e635','#fbbf24','#fb923c','#fb7185','#f472b6','#e879f9','#2dd4bf','#c084fc','#94a3b8'];
-let D, charts={}, curModel='gemini-flash';
+const L1C = {'L1-A Markets & FMI':'#2563eb','L1-B Intermediation & Decisioning':'#d97706','L1-C Governance / Risk / SupTech':'#059669'};
+const MOVE_C = {A:'#2563eb',B:'#d97706',C:'#059669'};
+const MOVE_FAINT = {A:'rgba(37,99,235,0.18)',B:'rgba(217,119,6,0.18)',C:'rgba(5,150,105,0.18)'};
+const TAGC = ['#4f46e5','#7c3aed','#2563eb','#0891b2','#059669','#65a30d','#d97706','#ea580c','#e11d48','#db2777','#9333ea','#0f766e','#7e22ce','#64748b'];
+const CHART_GRID = '#e2e8f0';
+const CHART_TICK = '#475569';
+const CHART_TEXT = '#0f172a';
+let D, charts={}, curVersion=BUNDLE_DATA.active_version||'filtered2024', curModel='gemini-flash', latestYear='2026', movementStart=2024, movementEnd=2026, selectedMovePair=null;
+let authorState={search:'',status:'all',pair:'all',sort:'bridgeScore',selectedId:null};
 
 function $(id){return document.getElementById(id)}
+function bundle(){return (BUNDLE_DATA.versions&&BUNDLE_DATA.versions[curVersion])||BUNDLE_DATA}
+function dataset(){return bundle().dataset||{}}
+function versionKeys(){return BUNDLE_DATA.version_order||Object.keys(BUNDLE_DATA.versions||{})}
+function modelNames(){return (bundle().manifest?.models||MODELS).filter(m=>bundle()[m])}
 function l1dot(l1){
   if(l1.includes('Markets'))return'l1-a';
   if(l1.includes('Intermediation'))return'l1-b';
@@ -257,18 +438,76 @@ function l1color(l1){return L1C[l1]||'#94a3b8'}
 
 // Init
 (function(){
-  const sel=$('modelSel');
-  MODELS.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;sel.appendChild(o)});
-  sel.addEventListener('change',e=>{curModel=e.target.value;render()});
+  const vsel=$('versionSel');
+  versionKeys().forEach(key=>{
+    const info=BUNDLE_DATA.versions?.[key]?.dataset||{};
+    const o=document.createElement('option');o.value=key;o.textContent=info.short_label||info.name||key;vsel.appendChild(o);
+  });
+  vsel.value=curVersion;
+  vsel.addEventListener('change',e=>{
+    curVersion=e.target.value;
+    const names=modelNames();if(!names.includes(curModel))curModel=names[0]||MODELS[0];
+    setupModelControls();setupMovementControls();setupAuthorControls();selectedMovePair=null;authorState.selectedId=null;render();
+  });
+  setupModelControls();
+  setupMovementControls();
+  setupAuthorControls();
   render();
 })();
 
+function setupModelControls(){
+  const sel=$('modelSel');
+  const names=modelNames();
+  sel.innerHTML='';
+  names.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;sel.appendChild(o)});
+  if(!names.includes(curModel))curModel=names[0]||MODELS[0];
+  sel.value=curModel;
+  sel.onchange=e=>{curModel=e.target.value;render()};
+}
+
+function setupMovementControls(){
+  const years=dataset().year_range || bundle().author_movement?.years || [2024,2025,2026];
+  movementStart=years[0]; movementEnd=years[years.length-1];
+  ['movementStart','movementEnd'].forEach(id=>{
+    const sel=$(id); if(!sel)return;
+    sel.innerHTML=years.map(y=>`<option value="${y}" ${Number(id==='movementStart'?movementStart:movementEnd)===Number(y)?'selected':''}>${y}</option>`).join('');
+    sel.addEventListener('change',e=>{
+      if(id==='movementStart')movementStart=Number(e.target.value); else movementEnd=Number(e.target.value);
+      selectedMovePair=null;
+      renderTopicGraph();
+    });
+  });
+}
+
+function setupAuthorControls(){
+  const atlas=authorAtlas();
+  const search=$('authorSearch'),status=$('authorStatus'),pair=$('authorPairFilter'),sort=$('authorSort');
+  if(!search||!status||!pair||!sort||!atlas)return;
+  const pairs=Object.entries(atlas.meta?.bridgePairCounts||{}).sort((a,b)=>b[1]-a[1]);
+  const currentPair=authorState.pair;
+  pair.innerHTML='<option value="all">All pairs</option>'+pairs.map(([key,count])=>`<option value="${key}">${key} (${count})</option>`).join('');
+  if([...pair.options].some(o=>o.value===currentPair))pair.value=currentPair;else{pair.value='all';authorState.pair='all'}
+  search.value=authorState.search;
+  status.value=authorState.status;
+  sort.value=authorState.sort;
+  search.oninput=e=>{authorState.search=e.target.value.trim().toLowerCase();renderAuthorAtlas()};
+  status.onchange=e=>{authorState.status=e.target.value;renderAuthorAtlas()};
+  pair.onchange=e=>{authorState.pair=e.target.value;renderAuthorAtlas()};
+  sort.onchange=e=>{authorState.sort=e.target.value;renderAuthorAtlas()};
+}
+
 function render(){
-  D=BUNDLE_DATA[curModel];if(!D)return;
+  D=bundle()[curModel];if(!D)return;
+  $('heroDesc').textContent=dataset().hero||dataset().canonical_finding||'AI-in-Finance research frontier dashboard.';
+  // Compute latest year from frontier data
+  let years=new Set();
+  Object.values(D.frontier_scores||{}).forEach(fd=>{Object.keys(fd.yearly||{}).forEach(y=>years.add(y))});
+  if(years.size)latestYear=[...years].sort().pop();
   $('modelMeta').textContent=`${D.valid_papers} valid of ${D.total_papers} total`;
   renderStats();renderFrontier();renderTemporal();renderTagDist();
-  renderTopicNet();renderBridging();renderAgreement();renderComparison();renderConfidence();renderTopPapers();
+  renderShareChart();renderTopicGraph();renderAuthorAtlas();renderBridging();renderAgreement();renderComparison();renderConfidence();renderTopPapers();
   renderAblation();renderGoldStandard();renderErrorAnalysis();renderSensitivity();renderRQ3();renderAgent2();
+  renderPolicySources();renderTaxonomyFull();renderAgentPrompt();
 }
 
 function renderStats(){
@@ -276,15 +515,15 @@ function renderStats(){
   const valid=D.valid_papers, total=D.total_papers;
   const topTag=Object.entries(td).filter(([k])=>!['ERROR','OUT_OF_SCOPE','UNKNOWN'].includes(k)).sort((a,b)=>b[1]-a[1])[0]||['?',0];
   // Find top frontier
-  let topFS='?',topFSv=0;
+  let topFS='?',topFSv=-Infinity;
   Object.entries(fs).forEach(([tid,fd])=>{
-    const v=fd.yearly?.['2025']?.frontier_score||0;
+    const v=fd.yearly?.[latestYear]?.frontier_score||0;
     if(v>topFSv){topFSv=v;topFS=tid}
   });
   const hc=D.confidence_distribution['2']||0;
   $('statsGrid').innerHTML=`
     <div class="card card-sm"><h4>Corpus</h4><div class="big-num">${total}</div><div class="sub">${valid} classified, ${total-valid} OOS/error</div></div>
-    <div class="card card-sm"><h4>Top Frontier (2025)</h4><div class="big-num" style="color:var(--rose)">${topFS}</div><div class="sub">FS = ${topFSv.toFixed(0)} — ${fs[topFS]?.label||''}</div></div>
+    <div class="card card-sm"><h4>Top Frontier</h4><div class="big-num" style="color:var(--rose)">${topFS}</div><div class="sub">FS = ${topFSv.toFixed(0)} — ${fs[topFS]?.label||''}</div></div>
     <div class="card card-sm"><h4>Most Papers</h4><div class="big-num" style="color:var(--amber)">${topTag[0]}</div><div class="sub">${topTag[1]} papers (${(100*topTag[1]/total).toFixed(0)}%) — popular ≠ frontier</div></div>
     <div class="card card-sm"><h4>High Confidence</h4><div class="big-num" style="color:var(--emerald)">${(100*hc/total).toFixed(0)}%</div><div class="sub">${hc} of ${total}</div></div>`;
 }
@@ -292,20 +531,22 @@ function renderStats(){
 function renderFrontier(){
   const fs=D.frontier_scores;
   const ranked=Object.entries(fs).map(([tid,fd])=>{
-    const yd=fd.yearly?.['2025']||{};
+    const yd=fd.yearly?.[latestYear]||{};
     return{tid,label:fd.label,l1:fd.l1,score:yd.frontier_score||0,growth:yd.growth||0,burst:yd.burst_state||0,bridge:fd.bridging_centrality||0,count:yd.count||0};
   }).sort((a,b)=>b.score-a.score);
-  const maxFS=Math.max(...ranked.map(r=>r.score),1);
+  const maxFS=Math.max(...ranked.map(r=>Math.max(0,r.score)),1);
 
-  let html=`<div class="frontier-row"><div></div><div>Topic</div><div>Papers</div><div>Growth</div><div>Burst</div><div>FrontierScore</div></div>`;
+  let html=`<div class="frontier-callout"><strong>${dataset().short_label||'Current view'}:</strong> ${dataset().canonical_finding||'FrontierScore combines growth, burst and bridging signals.'}</div>`;
+  html+=`<div class="frontier-row"><div></div><div>Topic</div><div>Papers</div><div>Growth</div><div>Burst</div><div>FrontierScore</div></div>`;
   ranked.forEach((r,i)=>{
+    const barWidth=(Math.max(0,r.score)/maxFS*100).toFixed(0);
     html+=`<div class="frontier-row">
       <div class="frontier-rank">#${i+1}</div>
       <div class="frontier-label"><span class="l1-dot ${l1dot(r.l1)}"></span>${r.tid} — ${r.label}<small>${r.l1}</small></div>
       <div>${r.count}</div>
       <div style="color:${r.growth>0?'var(--emerald)':'var(--text3)'}">${r.growth>0?'+':''}${r.growth}</div>
       <div><span class="burst-badge ${r.burst?'burst-on':'burst-off'}">${r.burst?'BURST':'—'}</span></div>
-      <div><div class="fs-bar"><div class="fs-fill" style="width:${(r.score/maxFS*100).toFixed(0)}%"></div></div><span style="font-size:11px;color:var(--text2)">${r.score.toFixed(1)}</span></div>
+      <div><div class="fs-bar"><div class="fs-fill" style="width:${barWidth}%"></div></div><span style="font-size:11px;color:var(--text2)">${r.score.toFixed(1)}</span></div>
     </div>`;
   });
   $('frontierSection').innerHTML=html;
@@ -322,9 +563,9 @@ function renderTemporal(){
   })});
   charts.temporal=new Chart(ctx,{type:'bar',data:{labels:years,datasets:Object.entries(l1s).map(([l1,yc])=>({
     label:l1.replace('L1-','').substring(0,25),data:years.map(y=>yc[y]||0),backgroundColor:l1color(l1)+'cc'
-  }))},options:{plugins:{legend:{labels:{color:'#a1a1aa',font:{size:11}}}},scales:{
-    x:{stacked:true,grid:{color:'#27272a'},ticks:{color:'#a1a1aa'}},
-    y:{stacked:true,grid:{color:'#27272a'},ticks:{color:'#a1a1aa'}}
+  }))},options:{plugins:{legend:{labels:{color:CHART_TICK,font:{size:11}}}},scales:{
+    x:{stacked:true,grid:{color:CHART_GRID},ticks:{color:CHART_TICK}},
+    y:{stacked:true,grid:{color:CHART_GRID},ticks:{color:CHART_TICK}}
   }}});
 }
 
@@ -338,60 +579,614 @@ function renderTagDist(){
       const t=D.taxonomy[k];return t?l1color(t.l1):TAGC[i]
     }),borderRadius:4}]
   },options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{
-    x:{grid:{color:'#27272a'},ticks:{color:'#a1a1aa'}},
-    y:{grid:{display:false},ticks:{color:'#fafafa',font:{size:11}}}
+    x:{grid:{color:CHART_GRID},ticks:{color:CHART_TICK}},
+    y:{grid:{display:false},ticks:{color:CHART_TEXT,font:{size:11}}}
   }}});
 }
 
-function renderTopicNet(){
-  const c=$('topicNet');c.innerHTML='';
-  const w=c.clientWidth,h=420;
-  const svg=d3.select(c).append('svg').attr('width',w).attr('height',h);
+function yearRangeLabel(){
+  const years=dataset().year_range||Object.keys(D.temporal||{}).map(Number).sort((a,b)=>a-b);
+  return years.length?`${years[0]}-${years[years.length-1]}`:'selected years';
+}
+function validTopicRows(){
+  return (bundle().topic_graph?.topics||[]).slice().sort((a,b)=>a.order-b.order).map(topic=>({
+    id:topic.id,
+    label:D.taxonomy?.[topic.id]?.label||topic.label||topic.short_label||topic.id,
+    short:topic.short_label||topic.id,
+    l1:D.taxonomy?.[topic.id]?.l1||topic.l1,
+    l1_short:topic.l1_short,
+    count:D.tag_distribution?.[topic.id]||0
+  }));
+}
+function renderShareChart(){
+  const mosaic=$('shareMosaic'),list=$('shareList');if(!mosaic||!list)return;
+  const rows=validTopicRows();
+  const total=rows.reduce((sum,row)=>sum+row.count,0)||1;
+  const max=Math.max(...rows.map(row=>row.count),1);
+  mosaic.innerHTML=rows.map(row=>{
+    const pct=row.count/total*100;
+    return`<div class="share-segment" title="${row.id} ${row.short}: ${row.count} papers (${pct.toFixed(1)}%)" style="width:${Math.max(pct,.25)}%;background:${l1color(row.l1)}">${pct>=5?row.id:''}</div>`;
+  }).join('');
+  list.innerHTML=`<div style="font-size:12px;color:var(--text2);font-weight:700;margin-bottom:3px">Valid L2 primary-tag share, ${yearRangeLabel()} (${total.toLocaleString('en-US')} papers)</div>`+
+    rows.map(row=>`<div class="share-row">
+      <div class="share-code">${row.id}</div>
+      <div><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:12px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${row.short}</span><span style="color:var(--text3)">${(row.count/total*100).toFixed(1)}%</span></div><div class="share-track"><div class="share-fill" style="width:${(row.count/max*100).toFixed(1)}%;background:${l1color(row.l1)}"></div></div></div>
+      <div class="share-value">${row.count}</div>
+    </div>`).join('');
+}
 
-  const defs=svg.append('defs');
-  // Glow filter for burst nodes
-  const filt=defs.append('filter').attr('id','glow');
-  filt.append('feGaussianBlur').attr('stdDeviation','4').attr('result','blur');
-  filt.append('feMerge').selectAll('feMergeNode').data(['blur','SourceGraphic']).enter().append('feMergeNode').attr('in',d=>d);
-
-  const nodes=D.topic_network.nodes.map(n=>({...n,r:Math.sqrt(n.paper_count)*3+10}));
-  const edges=D.topic_network.edges.map(e=>({...e}));
-  const nm={};nodes.forEach(n=>nm[n.id]=n);
-  const links=edges.filter(e=>nm[e.source]&&nm[e.target]).map(e=>({source:nm[e.source],target:nm[e.target],weight:e.weight}));
-
-  const sim=d3.forceSimulation(nodes)
-    .force('link',d3.forceLink(links).distance(90))
-    .force('charge',d3.forceManyBody().strength(-400))
-    .force('center',d3.forceCenter(w/2,h/2))
-    .force('collision',d3.forceCollide().radius(d=>d.r+8));
-
-  const link=svg.selectAll('line').data(links).enter().append('line')
-    .attr('stroke','#3f3f46').attr('stroke-width',d=>Math.max(1,Math.sqrt(d.weight)*1.5)).attr('stroke-opacity',0.5);
-
-  const node=svg.selectAll('circle.node').data(nodes).enter().append('circle').attr('class','node')
-    .attr('r',d=>d.r).attr('fill',d=>l1color(d.l1))
-    .attr('fill-opacity',d=>d.is_burst?0.9:0.6)
-    .attr('stroke',d=>d.is_burst?'#fb7185':'#fff')
-    .attr('stroke-width',d=>d.is_burst?3:1)
-    .attr('filter',d=>d.is_burst?'url(#glow)':'none')
-    .attr('cursor','pointer')
-    .call(d3.drag()
-      .on('start',(ev,d)=>{if(!ev.active)sim.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y})
-      .on('drag',(ev,d)=>{d.fx=ev.x;d.fy=ev.y})
-      .on('end',(ev,d)=>{if(!ev.active)sim.alphaTarget(0);d.fx=null;d.fy=null})
-    );
-
-  node.append('title').text(d=>`${d.id}: ${d.label}\nPapers: ${d.paper_count}\nFS: ${d.frontier_score?.toFixed(1)||'?'}\nBurst: ${d.is_burst?'YES':'no'}\nBridging: ${d.bridging?.toFixed(3)||'?'}`);
-
-  const label=svg.selectAll('text.label').data(nodes).enter().append('text').attr('class','label')
-    .text(d=>d.id).attr('font-size',11).attr('font-weight',600).attr('fill','#fafafa')
-    .attr('text-anchor','middle').attr('dy',-4).style('pointer-events','none');
-
-  sim.on('tick',()=>{
-    link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
-    node.attr('cx',d=>Math.max(d.r,Math.min(w-d.r,d.x))).attr('cy',d=>Math.max(d.r,Math.min(h-d.r,d.y)));
-    label.attr('x',d=>d.x).attr('y',d=>d.y-d.r-6);
+function topicGraphData(){return bundle().topic_graph}
+function topicGraphMap(){return Object.fromEntries((topicGraphData()?.topics||[]).map(t=>[t.id,t]))}
+function selectedGraphYears(){
+  const start=Math.min(Number(movementStart),Number(movementEnd));
+  const end=Math.max(Number(movementStart),Number(movementEnd));
+  return (topicGraphData()?.years||[]).filter(y=>y>=start&&y<=end).map(String);
+}
+function topicPairKey(source,target){
+  const map=topicGraphMap();
+  return [source,target].sort((a,b)=>(map[a]?.order||0)-(map[b]?.order||0)).join('__');
+}
+function latestFrontierFor(topicId){
+  const yearly=D.frontier_scores?.[topicId]?.yearly||{};
+  const end=String(Math.max(Number(movementStart),Number(movementEnd)));
+  const fallback=Object.keys(yearly).sort().pop();
+  return yearly[end]||yearly[fallback]||{};
+}
+function aggregateTopicGraph(){
+  const graph=topicGraphData(),map=topicGraphMap(),years=selectedGraphYears();
+  const nodes={},edges={};
+  (graph?.topics||[]).forEach(t=>{nodes[t.id]={...t,count:0,paperEdges:0,authorEdges:0}});
+  years.forEach(year=>{
+    const data=graph.by_year?.[year]||{};
+    Object.entries(data.nodes||{}).forEach(([topic,value])=>{if(nodes[topic])nodes[topic].count+=value});
+    (data.paper_edges||[]).forEach(edge=>{
+      const key=topicPairKey(edge.source,edge.target);
+      edges[key]=edges[key]||{source:edge.source,target:edge.target,paperWeight:0,authorWeight:0};
+      edges[key].paperWeight+=edge.weight||0;
+    });
+    (data.author_edges||[]).forEach(edge=>{
+      const key=topicPairKey(edge.source,edge.target);
+      edges[key]=edges[key]||{source:edge.source,target:edge.target,paperWeight:0,authorWeight:0};
+      edges[key].authorWeight+=edge.weight||0;
+    });
   });
+  const nodeList=Object.values(nodes).filter(n=>n.count>0).map(node=>{
+    const f=latestFrontierFor(node.id);
+    return{...node,frontierScore:f.frontier_score||0,growth:f.growth||0,burst:!!f.burst_state};
+  });
+  let edgeList=Object.values(edges).map(edge=>({
+    ...edge,
+    weight:edge.paperWeight + edge.authorWeight * 0.35,
+    crossL1:map[edge.source]?.l1_short!==map[edge.target]?.l1_short
+  })).filter(edge=>edge.weight>0&&nodes[edge.source]?.count&&nodes[edge.target]?.count)
+    .sort((a,b)=>b.weight-a.weight);
+  const frontierId=[...nodeList].sort((a,b)=>b.frontierScore-a.frontierScore)[0]?.id;
+  edgeList=edgeList.filter((edge,index)=>index<28||edge.source===frontierId||edge.target===frontierId);
+  return{years,nodes:nodeList,edges:edgeList,map};
+}
+function topicGraphLayout(nodes){
+  const groups={A:[],B:[],C:[]};
+  nodes.forEach(n=>groups[n.l1_short]?.push(n));
+  Object.values(groups).forEach(list=>list.sort((a,b)=>a.order-b.order));
+  const x={A:270,B:800,C:1330},top=150,bottom=790,positions={};
+  Object.entries(groups).forEach(([group,list])=>{
+    const gap=list.length>1?(bottom-top)/(list.length-1):0;
+    list.forEach((node,index)=>{positions[node.id]={x:x[group],y:list.length>1?top+index*gap:(top+bottom)/2}});
+  });
+  return positions;
+}
+function topicRadius(node,maxCount){
+  return 18 + Math.sqrt(node.count/Math.max(maxCount,1))*48;
+}
+function topicEdgePath(edge,pos){
+  const a=pos[edge.source],b=pos[edge.target];if(!a||!b)return'';
+  const sameColumn=Math.abs(a.x-b.x)<10,dx=b.x-a.x,dy=b.y-a.y;
+  if(sameColumn){
+    const group=(topicGraphMap()[edge.source]||{}).l1_short;
+    const bow=group==='B'?100:group==='C'?-100:100;
+    return`M ${a.x} ${a.y} C ${a.x+bow} ${a.y+dy*.25}, ${b.x+bow} ${b.y-dy*.25}, ${b.x} ${b.y}`;
+  }
+  return`M ${a.x} ${a.y} C ${a.x+dx*.45} ${a.y}, ${b.x-dx*.45} ${b.y}, ${b.x} ${b.y}`;
+}
+function topicEdgeColor(edge,map){
+  if(edge.crossL1)return '#64748b';
+  return MOVE_C[map[edge.source]?.l1_short||'A'];
+}
+function topicTooltipHtml(item,type){
+  if(type==='node'){
+    return`<strong>${item.id} - ${item.label}</strong>
+      <div class="muted">${item.l1.replace('L1-','')}</div>
+      <div style="margin-top:8px">Papers in selected range: <b>${item.count}</b><br>FrontierScore: <b>${item.frontierScore.toFixed(1)}</b><br>Growth: <b>${item.growth>0?'+':''}${item.growth}</b>${item.burst?'<br>Burst: <b>yes</b>':''}</div>`;
+  }
+  return`<strong>${item.source} - ${item.target}</strong>
+    <div class="muted">Topic connection in ${selectedGraphYears().join(', ')}</div>
+    <div style="margin-top:8px">Paper co-tags: <b>${item.paperWeight}</b><br>Author bridges: <b>${item.authorWeight}</b></div>`;
+}
+function renderTopicGraph(){
+  const svg=$('movementSankey'),graph=topicGraphData();if(!svg||!graph)return;
+  const data=aggregateTopicGraph(),nodes=data.nodes,edges=data.edges,pos=topicGraphLayout(nodes);
+  const maxCount=Math.max(...nodes.map(n=>n.count),1),maxWeight=Math.max(...edges.map(e=>e.weight),1);
+  const frontier=[...nodes].sort((a,b)=>b.frontierScore-a.frontierScore)[0];
+  const strongest=edges[0];
+  $('movementSummary').textContent=`${selectedGraphYears()[0]}-${selectedGraphYears().slice(-1)[0]}: ${nodes.length} active topics, ${edges.length} links, frontier ${frontier?.id||'-'}${strongest?`, strongest link ${strongest.source}-${strongest.target}`:''}`;
+  const laneLabels=`<text class="topic-lane-title" x="270" y="82">A Markets & FMI</text>
+    <text class="topic-lane-title" x="800" y="82">B Intermediation & Decisioning</text>
+    <text class="topic-lane-title" x="1330" y="82">C Governance / Risk / SupTech</text>
+    <line class="topic-lane-rule" x1="535" y1="110" x2="535" y2="840"></line>
+    <line class="topic-lane-rule" x1="1065" y1="110" x2="1065" y2="840"></line>`;
+  const edgeSvg=edges.map(edge=>{
+    const width=1.4+Math.sqrt(edge.weight/Math.max(maxWeight,1))*15;
+    const opacity=edge.crossL1?.42:.26;
+    return`<path class="topic-edge" data-topic-edge="${edge.source}__${edge.target}" d="${topicEdgePath(edge,pos)}" stroke="${topicEdgeColor(edge,data.map)}" stroke-width="${width.toFixed(1)}" opacity="${opacity}"></path>`;
+  }).join('');
+  const nodeSvg=nodes.map(node=>{
+    const p=pos[node.id],r=topicRadius(node,maxCount),color=MOVE_C[node.l1_short],halo=node.frontierScore>0||node.id===frontier?.id;
+    return`<g class="topic-node" data-topic-node="${node.id}" transform="translate(${p.x},${p.y})">
+      ${halo?`<circle class="frontier-ring" r="${r+9}"></circle>`:''}
+      <circle class="main" r="${r}" fill="${color}" fill-opacity=".16" stroke="${color}"></circle>
+      <text class="topic-label" y="-2">${node.id}</text>
+      <text class="topic-sub" y="16">${node.count} papers</text>
+    </g>`;
+  }).join('');
+  const note=`<text class="topic-note" x="800" y="910">Node size = paper volume. Green halo = positive/top FrontierScore. Links = primary-secondary co-tags plus same-year author bridges.</text>`;
+  svg.innerHTML=`${laneLabels}${edgeSvg}${nodeSvg}${note}`;
+  attachTopicGraphInteractions(nodes,edges);
+}
+function attachTopicGraphInteractions(nodes,edges){
+  const tip=$('movementTooltip'),nodeMap=Object.fromEntries(nodes.map(n=>[n.id,n])),edgeMap=Object.fromEntries(edges.map(e=>[`${e.source}__${e.target}`,e]));
+  const show=(ev,html)=>{tip.innerHTML=html;tip.hidden=false;moveTooltip(ev)};
+  document.querySelectorAll('[data-topic-node]').forEach(el=>{
+    el.addEventListener('mouseenter',ev=>show(ev,topicTooltipHtml(nodeMap[el.dataset.topicNode],'node')));
+    el.addEventListener('mousemove',moveTooltip);
+    el.addEventListener('mouseleave',()=>{tip.hidden=true});
+  });
+  document.querySelectorAll('[data-topic-edge]').forEach(el=>{
+    el.addEventListener('mouseenter',ev=>show(ev,topicTooltipHtml(edgeMap[el.dataset.topicEdge],'edge')));
+    el.addEventListener('mousemove',moveTooltip);
+    el.addEventListener('mouseleave',()=>{tip.hidden=true});
+  });
+}
+
+function movementData(){return bundle().author_movement}
+function movementTopicMap(){return Object.fromEntries(movementData().topics.map(t=>[t.id,t]))}
+function movementRangeLabel(){
+  return Number(movementStart)===Number(movementEnd)?String(movementStart):`${movementStart}-${movementEnd}`;
+}
+function sameMoveRegion(edge){return edge.source_l1===edge.target_l1}
+function moveTopicsInYear(author,year,map){return (author.years[String(year)]?.topics||[]).filter(t=>map[t])}
+function endpointMovement(author,map){
+  const first={year:Number(movementStart),topics:moveTopicsInYear(author,movementStart,map)};
+  const last={year:Number(movementEnd),topics:moveTopicsInYear(author,movementEnd,map)};
+  if(!first.topics.length||!last.topics.length)return null;
+  return{
+    firstYear:first.year,lastYear:last.year,
+    sources:[...new Set(first.topics)].sort((a,b)=>map[a].order-map[b].order),
+    targets:[...new Set(last.topics)].sort((a,b)=>map[a].order-map[b].order)
+  };
+}
+function sameTopicSet(a,b){return a.length===b.length&&a.every((item,i)=>item===b[i])}
+function addMoveEdge(edgeMap,source,target,author,movement,map){
+  const pair=`${source}->${target}`;
+  const edge=edgeMap.get(pair)||{pair,source,target,source_l1:map[source].l1_short,target_l1:map[target].l1_short,authorIds:new Set(),examples:[]};
+  if(!edge.authorIds.has(author.id)){
+    edge.authorIds.add(author.id);
+    if(edge.examples.length<8)edge.examples.push({author:author.name,firstYear:movement.firstYear,lastYear:movement.lastYear});
+  }
+  edgeMap.set(pair,edge);
+}
+function buildMovementGraph(){
+  const map=movementTopicMap(),edgeMap=new Map(),cohortAuthors=new Set(),sourceAuthors=new Set(),targetAuthors=new Set(),sourceTotals={},targetTotals={};
+  movementData().authors.forEach(author=>{
+    const sources=moveTopicsInYear(author,movementStart,map),targets=moveTopicsInYear(author,movementEnd,map);
+    if(sources.length){sourceAuthors.add(author.id);sources.forEach(t=>{sourceTotals[t]=(sourceTotals[t]||0)+1})}
+    if(targets.length){targetAuthors.add(author.id);targets.forEach(t=>{targetTotals[t]=(targetTotals[t]||0)+1})}
+    const mv=endpointMovement(author,map);if(!mv)return;
+    cohortAuthors.add(author.id);
+    if(sameTopicSet(mv.sources,mv.targets)){mv.sources.forEach(t=>addMoveEdge(edgeMap,t,t,author,mv,map));return}
+    mv.sources.forEach(s=>mv.targets.forEach(t=>addMoveEdge(edgeMap,s,t,author,mv,map)));
+  });
+  const edges=[...edgeMap.values()].map(e=>({...e,value:e.authorIds.size,author_count:e.authorIds.size,author_ids:[...e.authorIds]}))
+    .sort((a,b)=>map[a.source].order-map[b.source].order||map[a.target].order-map[b.target].order);
+  const existing=new Set(edges.map(e=>e.pair));
+  Object.keys(sourceTotals).forEach(topicId=>{
+    if(!targetTotals[topicId]||existing.has(`${topicId}->${topicId}`))return;
+    edges.push({
+      pair:`${topicId}->${topicId}`,
+      source:topicId,
+      target:topicId,
+      source_l1:map[topicId].l1_short,
+      target_l1:map[topicId].l1_short,
+      value:Math.min(sourceTotals[topicId],targetTotals[topicId]),
+      author_count:0,
+      author_ids:[],
+      examples:[],
+      baseline:true
+    });
+  });
+  edges.sort((a,b)=>map[a.source].order-map[b.source].order||map[a.target].order-map[b.target].order);
+  return{edges,cohortAuthorCount:cohortAuthors.size,sourceAuthorCount:sourceAuthors.size,targetAuthorCount:targetAuthors.size,sourceTotals,targetTotals};
+}
+function orderedMoveTopics(graph){
+  const map=movementTopicMap(),ids=new Set();
+  Object.keys(graph.sourceTotals||{}).forEach(id=>ids.add(id));
+  Object.keys(graph.targetTotals||{}).forEach(id=>ids.add(id));
+  graph.edges.forEach(e=>{ids.add(e.source);ids.add(e.target)});
+  return[...ids].map(id=>map[id]).filter(Boolean).sort((a,b)=>a.order-b.order);
+}
+function moveSideScale(topics,totals,totalFlow){
+  const active=topics.filter(t=>totals[t.id]>0);
+  const groups=new Set(active.map(t=>t.l1_short)).size,nodeGap=11,groupGap=30;
+  const available=720-Math.max(0,active.length-1)*nodeGap-Math.max(0,groups-1)*groupGap;
+  return totalFlow?Math.max(.14,Math.min(4.8,available/totalFlow)):1;
+}
+function computeMoveLayout(graph){
+  const edges=graph.edges,topics=orderedMoveTopics(graph),map=movementTopicMap();
+  const sourceTotals=graph.sourceTotals||{},targetTotals=graph.targetTotals||{};
+  const totalMass=Math.max(Object.values(sourceTotals).reduce((s,v)=>s+v,0),Object.values(targetTotals).reduce((s,v)=>s+v,0),1);
+  const scale=Math.min(moveSideScale(topics,sourceTotals,totalMass),moveSideScale(topics,targetTotals,totalMass));
+  const leftX=230,rightX=1190,nodeW=210,nodeGap=11,groupGap=30,startY=72,minNodeH=11;
+  const strokeFor=e=>Math.max(1.2,e.value*scale);
+  const outgoing={},incoming={};
+  topics.forEach(t=>{outgoing[t.id]=[];incoming[t.id]=[]});
+  edges.forEach(e=>{outgoing[e.source].push(e);incoming[e.target].push(e)});
+  Object.values(outgoing).forEach(list=>list.sort((a,b)=>map[a.target].order-map[b.target].order));
+  Object.values(incoming).forEach(list=>list.sort((a,b)=>map[a.source].order-map[b.source].order));
+  const positions={},groupBounds={left:{},right:{}};
+  function layoutSide(side,totals,x){
+    let y=startY,lastGroup=null;
+    topics.forEach(topic=>{
+      const total=totals[topic.id]||0;if(!total)return;
+      if(lastGroup&&lastGroup!==topic.l1_short)y+=groupGap;
+      lastGroup=topic.l1_short;
+      const list=side==='left'?outgoing[topic.id]:incoming[topic.id];
+      const linkArea=list.reduce((s,e)=>s+strokeFor(e),0)+Math.max(0,list.length-1)*1.2;
+      const h=Math.max(minNodeH,linkArea);
+      positions[topic.id]=positions[topic.id]||{topic};
+      positions[topic.id][side]={x,y,h,total};
+      const bounds=groupBounds[side][topic.l1_short]||{y1:y,y2:y+h};
+      bounds.y1=Math.min(bounds.y1,y);bounds.y2=Math.max(bounds.y2,y+h);groupBounds[side][topic.l1_short]=bounds;
+      y+=h+nodeGap;
+    });
+  }
+  layoutSide('left',sourceTotals,leftX);layoutSide('right',targetTotals,rightX);
+  const sourceY={},targetY={};
+  function placeSegments(side,lists,store){
+    topics.forEach(topic=>{
+      const pos=positions[topic.id]?.[side];if(!pos)return;
+      const list=lists[topic.id].filter(e=>e.value>0);
+      const linkArea=list.reduce((s,e)=>s+strokeFor(e),0)+Math.max(0,list.length-1)*1.2;
+      let y=pos.y+pos.h/2-linkArea/2;
+      list.forEach(e=>{const width=strokeFor(e);store[e.pair]=y+width/2;y+=width+1.2});
+    });
+  }
+  placeSegments('left',outgoing,sourceY);placeSegments('right',incoming,targetY);
+  return{nodeW,positions,groupBounds,sourceY,targetY,strokeFor};
+}
+function movePath(x0,y0,x1,y1){const dx=x1-x0;return`M ${x0} ${y0} C ${x0+dx*.48} ${y0}, ${x1-dx*.48} ${y1}, ${x1} ${y1}`}
+function moveLinkColor(e){return sameMoveRegion(e)?MOVE_FAINT[e.source_l1]:`url(#move-grad-${e.source}-${e.target})`}
+function renderMoveDefs(edges,layout){
+  return`<defs>${edges.filter(e=>!sameMoveRegion(e)).map(e=>{
+    const src=layout.positions[e.source]?.left,dst=layout.positions[e.target]?.right;if(!src||!dst)return'';
+    return`<linearGradient id="move-grad-${e.source}-${e.target}" gradientUnits="userSpaceOnUse" x1="${src.x+layout.nodeW}" y1="${layout.sourceY[e.pair]}" x2="${dst.x}" y2="${layout.targetY[e.pair]}"><stop offset="0%" stop-color="${MOVE_C[e.source_l1]}"></stop><stop offset="100%" stop-color="${MOVE_C[e.target_l1]}"></stop></linearGradient>`;
+  }).join('')}</defs>`;
+}
+function renderMoveGroups(layout){
+  const labels=movementData().l1_labels;
+  const sideLabel=(side,x,anchor)=>Object.entries(layout.groupBounds[side]).map(([group,b])=>`
+    <line class="move-group-rule" x1="${side==='left'?190:1150}" y1="${b.y1-10}" x2="${side==='left'?460:1420}" y2="${b.y1-10}"></line>
+    <text class="move-group-label" x="${x}" y="${b.y1-16}" text-anchor="${anchor}">${group} ${labels[group]}</text>`).join('');
+  return`${sideLabel('left',82,'start')}${sideLabel('right',1518,'end')}`;
+}
+function renderMoveNode(topic,pos,side,layout){
+  const isLeft=side==='left',labelX=isLeft?pos.x-12:pos.x+layout.nodeW+12,labelAnchor=isLeft?'end':'start',yMid=pos.y+pos.h/2;
+  const nameY=pos.h>=28?yMid-5:yMid+4;
+  const sub=pos.h>=28?`<text class="move-node-sub" x="${labelX}" y="${nameY+16}" text-anchor="${labelAnchor}">${topic.short_label}</text>`:'';
+  return`<rect class="move-node" x="${pos.x}" y="${pos.y}" width="${layout.nodeW}" height="${pos.h}" rx="8" fill="${MOVE_C[topic.l1_short]}" fill-opacity=".16" stroke="${MOVE_C[topic.l1_short]}"></rect>
+    <text class="move-node-label" x="${labelX}" y="${nameY}" text-anchor="${labelAnchor}">${topic.id}</text>${sub}
+    <text class="move-node-value" x="${pos.x+12}" y="${yMid+4}">${pos.total.toLocaleString('en-US')}</text>`;
+}
+function renderMoveLinks(edges,layout){
+  return[...edges].sort((a,b)=>sameMoveRegion(a)!==sameMoveRegion(b)?(sameMoveRegion(a)?-1:1):a.value-b.value).map(e=>{
+    const src=layout.positions[e.source]?.left,dst=layout.positions[e.target]?.right;if(!src||!dst)return'';
+    const selected=selectedMovePair&&selectedMovePair!==e.pair?' dimmed':selectedMovePair===e.pair?' selected':'';
+    const type=sameMoveRegion(e)?'internal':'cross';
+    return`<path class="move-link ${type}${selected}" data-move-pair="${e.pair}" d="${movePath(src.x+layout.nodeW,layout.sourceY[e.pair],dst.x,layout.targetY[e.pair])}" stroke="${moveLinkColor(e)}" stroke-width="${layout.strokeFor(e)}"></path>`;
+  }).join('');
+}
+function renderMoveLabels(edges,layout){
+  const labels=[...edges].filter(e=>!sameMoveRegion(e)).sort((a,b)=>b.value-a.value).slice(0,7).map((e,i)=>{
+    const src=layout.positions[e.source]?.left,dst=layout.positions[e.target]?.right;if(!src||!dst)return null;
+    return{edge:e,x:(src.x+layout.nodeW+dst.x)/2,y:(layout.sourceY[e.pair]+layout.targetY[e.pair])/2+(i%2===0?-8:14)};
+  }).filter(Boolean).sort((a,b)=>a.y-b.y);
+  for(let i=1;i<labels.length;i++){if(labels[i].y-labels[i-1].y<20)labels[i].y=labels[i-1].y+20}
+  return labels.map(({edge,x,y})=>`<text class="move-link-label" x="${x}" y="${y}" text-anchor="middle">${edge.pair} ${edge.value.toLocaleString('en-US')}</text>`).join('');
+}
+function moveTooltipHtml(edge){
+  if(edge.baseline){
+    return`<strong>${edge.pair} - same-topic endpoint baseline</strong>
+      <div class="muted">${movementStart} and ${movementEnd} both contain ${edge.source}. This faint link shows topic continuity, not a tracked author migration.</div>`;
+  }
+  return`<strong>${edge.pair} - ${edge.value.toLocaleString('en-US')} authors</strong>
+    <div class="muted">${movementRangeLabel()} - ${sameMoveRegion(edge)?'same-topic or same-region continuity':'cross-topic movement'}</div>
+    <div style="margin-top:8px">${edge.examples.map(item=>`${item.author} (${item.firstYear}->${item.lastYear})`).join(', ')}</div>`;
+}
+function moveTooltip(ev){
+  const tip=$('movementTooltip'),wrap=document.querySelector('.movement-wrap').getBoundingClientRect();
+  tip.style.left=`${Math.min(ev.clientX-wrap.left+16,wrap.width-390)}px`;
+  tip.style.top=`${Math.max(10,ev.clientY-wrap.top+16)}px`;
+}
+function attachMoveInteractions(edges){
+  const tip=$('movementTooltip'),byPair=Object.fromEntries(edges.map(e=>[e.pair,e]));
+  document.querySelectorAll('[data-move-pair]').forEach(el=>{
+    el.addEventListener('mouseenter',ev=>{const edge=byPair[el.dataset.movePair];if(!edge)return;tip.innerHTML=moveTooltipHtml(edge);tip.hidden=false;moveTooltip(ev)});
+    el.addEventListener('mousemove',moveTooltip);
+    el.addEventListener('mouseleave',()=>{tip.hidden=true});
+    el.addEventListener('click',()=>{selectedMovePair=selectedMovePair===el.dataset.movePair?null:el.dataset.movePair;renderMovementSankey()});
+  });
+}
+function renderMovementSankey(){
+  const svg=$('movementSankey');if(!svg||!movementData())return;
+  const graph=buildMovementGraph(),edges=graph.edges,layout=computeMoveLayout(graph);
+  const realEdges=edges.filter(e=>!e.baseline),baselineEdges=edges.filter(e=>e.baseline);
+  const strongest=[...realEdges].filter(e=>!sameMoveRegion(e)).sort((a,b)=>b.value-a.value)[0];
+  $('movementSummary').textContent=strongest?`${movementRangeLabel()}: ${graph.sourceAuthorCount.toLocaleString('en-US')} left-year authors, ${graph.targetAuthorCount.toLocaleString('en-US')} right-year authors, ${graph.cohortAuthorCount.toLocaleString('en-US')} matched, strongest cross-topic ${strongest.pair} (${strongest.value.toLocaleString('en-US')})`:`${movementRangeLabel()}: ${graph.sourceAuthorCount.toLocaleString('en-US')} left-year authors, ${graph.targetAuthorCount.toLocaleString('en-US')} right-year authors, ${graph.cohortAuthorCount.toLocaleString('en-US')} matched, ${realEdges.length} tracked links + ${baselineEdges.length} continuity baselines`;
+  const emptyNote=realEdges.length?'':`<text class="move-link-label" x="800" y="505" text-anchor="middle">No repeated-author transition is detected; faint A-A links show endpoint topic continuity.</text>`;
+  svg.innerHTML=`${renderMoveDefs(edges,layout)}
+    <text class="move-side-label" x="335" y="46" text-anchor="middle">${movementStart} L2 topics</text>
+    <text class="move-side-label" x="1295" y="46" text-anchor="middle">${movementEnd} L2 topics</text>
+    ${renderMoveGroups(layout)}${renderMoveLinks(edges,layout)}${renderMoveLabels(edges,layout)}${emptyNote}
+    ${Object.values(layout.positions).map(pos=>`${pos.left?renderMoveNode(pos.topic,pos.left,'left',layout):''}${pos.right?renderMoveNode(pos.topic,pos.right,'right',layout):''}`).join('')}`;
+  attachMoveInteractions(edges);
+}
+
+function trendYearCounts(year){
+  const graph=topicGraphData(),counts={};
+  (graph?.topics||[]).forEach(topic=>{counts[topic.id]=0});
+  Object.entries(graph?.by_year?.[String(year)]?.nodes||{}).forEach(([topic,value])=>{counts[topic]=value});
+  return counts;
+}
+function trendRelationEdges(leftCounts,rightCounts){
+  const years=selectedGraphYears(),relations={},map=topicGraphMap();
+  years.forEach(year=>{
+    const data=topicGraphData()?.by_year?.[year]||{};
+    [...(data.paper_edges||[]),...(data.author_edges||[]).map(e=>({...e,weight:(e.weight||0)*.35}))].forEach(edge=>{
+      if(edge.source===edge.target)return;
+      const key=topicPairKey(edge.source,edge.target);
+      relations[key]=relations[key]||{source:edge.source,target:edge.target,paperWeight:0,authorWeight:0,weight:0};
+      relations[key].weight+=edge.weight||0;
+    });
+  });
+  return Object.values(relations).map(edge=>{
+    let source=edge.source,target=edge.target;
+    if((leftCounts[source]||0)===0||(rightCounts[target]||0)===0){
+      if((leftCounts[target]||0)>0&&(rightCounts[source]||0)>0){source=edge.target;target=edge.source}
+    }
+    return{...edge,source,target,value:Math.min(leftCounts[source]||0,rightCounts[target]||0,Math.max(1,edge.weight)),crossL1:map[source]?.l1_short!==map[target]?.l1_short};
+  }).filter(edge=>edge.value>0).sort((a,b)=>b.value-a.value);
+}
+function trendLayout(leftCounts,rightCounts){
+  const topics=(topicGraphData()?.topics||[]).slice().sort((a,b)=>a.order-b.order);
+  const groupGap=24,nodeGap=8,top=112,leftX=205,rightX=1160,nodeW=245;
+  const totalLeft=Object.values(leftCounts).reduce((s,v)=>s+v,0);
+  const totalRight=Object.values(rightCounts).reduce((s,v)=>s+v,0);
+  const activeGroups=new Set(topics.map(t=>t.l1_short)).size;
+  const available=760-(topics.length-1)*nodeGap-(activeGroups-1)*groupGap;
+  const scale=available/Math.max(totalLeft,totalRight,1);
+  const positions={},groupBounds={left:{},right:{}};
+  function h(count){return count>0?Math.max(18,count*scale):9}
+  function side(sideName,x,counts){
+    let y=top,last=null;
+    topics.forEach(topic=>{
+      if(last&&last!==topic.l1_short)y+=groupGap;
+      last=topic.l1_short;
+      const height=h(counts[topic.id]||0);
+      positions[topic.id]=positions[topic.id]||{topic};
+      positions[topic.id][sideName]={x,y,h:height,total:counts[topic.id]||0};
+      const b=groupBounds[sideName][topic.l1_short]||{y1:y,y2:y+height};
+      b.y1=Math.min(b.y1,y);b.y2=Math.max(b.y2,y+height);groupBounds[sideName][topic.l1_short]=b;
+      y+=height+nodeGap;
+    });
+  }
+  side('left',leftX,leftCounts);side('right',rightX,rightCounts);
+  return{positions,groupBounds,nodeW,scale,totalLeft,totalRight};
+}
+function trendPath(a,b){
+  const dx=b.x-a.x;
+  return`M ${a.x} ${a.y} C ${a.x+dx*.45} ${a.y}, ${b.x-dx*.45} ${b.y}, ${b.x} ${b.y}`;
+}
+function trendNode(topic,pos,side,layout){
+  const color=MOVE_C[topic.l1_short],isLeft=side==='left';
+  const labelX=isLeft?pos.x-14:pos.x+layout.nodeW+14,anchor=isLeft?'end':'start';
+  const name=pos.h>=24?`<text class="trend-node-name" x="${labelX}" y="${pos.y+Math.max(29,pos.h/2+12)}" text-anchor="${anchor}">${topic.short_label}</text>`:'';
+  return`<rect class="trend-node" x="${pos.x}" y="${pos.y}" width="${layout.nodeW}" height="${pos.h}" rx="7" fill="${color}" fill-opacity="${pos.total?'.14':'.045'}" stroke="${color}" stroke-opacity="${pos.total?'.95':'.28'}"></rect>
+    <text class="trend-node-label" x="${labelX}" y="${pos.y+Math.max(14,pos.h/2-3)}" text-anchor="${anchor}">${topic.id}</text>
+    ${name}
+    <text class="trend-node-count" x="${pos.x+12}" y="${pos.y+Math.max(14,pos.h/2+4)}">${pos.total}</text>`;
+}
+function trendSideGroups(layout){
+  const labels=topicGraphData().l1_labels;
+  const side=(name,x,anchor)=>Object.entries(layout.groupBounds[name]).map(([g,b])=>`
+    <text class="move-group-label" x="${x}" y="${b.y1-13}" text-anchor="${anchor}">${g} ${labels[g]}</text>`).join('');
+  return`${side('left',70,'start')}${side('right',1530,'end')}`;
+}
+function trendTooltipHtml(item,type){
+  if(type==='same'){
+    const delta=item.end-item.start;
+    return`<strong>${item.topic} ${item.startYear}->${item.endYear}</strong>
+      <div class="muted">Same L2 trend band</div>
+      <div style="margin-top:8px">From-year papers: <b>${item.start}</b><br>To-year papers: <b>${item.end}</b><br>Change: <b>${delta>0?'+':''}${delta}</b></div>`;
+  }
+  return`<strong>${item.source} -> ${item.target}</strong>
+    <div class="muted">Strong topic relation, not a literal paper migration</div>
+    <div style="margin-top:8px">Relation strength: <b>${item.weight.toFixed(1)}</b><br>Displayed width: <b>${item.value.toFixed(1)}</b></div>`;
+}
+function attachTrendInteractions(sameEdges,relatedEdges){
+  const tip=$('movementTooltip'),sameMap=Object.fromEntries(sameEdges.map(e=>[`same-${e.topic}`,e])),relMap=Object.fromEntries(relatedEdges.map(e=>[`rel-${e.source}-${e.target}`,e]));
+  const show=(ev,html)=>{tip.innerHTML=html;tip.hidden=false;moveTooltip(ev)};
+  document.querySelectorAll('[data-trend-same]').forEach(el=>{
+    el.addEventListener('mouseenter',ev=>show(ev,trendTooltipHtml(sameMap[el.dataset.trendSame],'same')));
+    el.addEventListener('mousemove',moveTooltip);el.addEventListener('mouseleave',()=>{tip.hidden=true});
+  });
+  document.querySelectorAll('[data-trend-rel]').forEach(el=>{
+    el.addEventListener('mouseenter',ev=>show(ev,trendTooltipHtml(relMap[el.dataset.trendRel],'related')));
+    el.addEventListener('mousemove',moveTooltip);el.addEventListener('mouseleave',()=>{tip.hidden=true});
+  });
+}
+function renderTopicGraph(){
+  const svg=$('movementSankey'),graph=topicGraphData();if(!svg||!graph)return;
+  const start=Number(movementStart),end=Number(movementEnd),leftCounts=trendYearCounts(start),rightCounts=trendYearCounts(end);
+  const layout=trendLayout(leftCounts,rightCounts),topics=graph.topics.slice().sort((a,b)=>a.order-b.order);
+  const sameEdges=topics.map(topic=>({topic:topic.id,start:leftCounts[topic.id]||0,end:rightCounts[topic.id]||0,startYear:start,endYear:end,value:Math.min(leftCounts[topic.id]||0,rightCounts[topic.id]||0),l1:topic.l1_short})).filter(e=>e.start||e.end);
+  const relatedEdges=trendRelationEdges(leftCounts,rightCounts).filter((e,i)=>i<12||e.source==='C3'||e.target==='C3');
+  const maxRelated=Math.max(...relatedEdges.map(e=>e.value),1);
+  const sameSvg=sameEdges.map(edge=>{
+    const a=layout.positions[edge.topic].left,b=layout.positions[edge.topic].right;
+    const width=Math.max(edge.value?2:0.8,Math.min(a.h,b.h)*.7);
+    const y1=a.y+a.h/2,y2=b.y+b.h/2;
+    return`<path class="trend-link same" data-trend-same="same-${edge.topic}" d="${trendPath({x:a.x+layout.nodeW,y:y1},{x:b.x,y:y2})}" stroke="${MOVE_C[edge.l1]}" stroke-width="${width.toFixed(1)}"></path>`;
+  }).join('');
+  const relSvg=relatedEdges.map(edge=>{
+    const a=layout.positions[edge.source]?.left,b=layout.positions[edge.target]?.right;if(!a||!b)return'';
+    const width=1.4+Math.sqrt(edge.value/maxRelated)*11;
+    return`<path class="trend-link related" data-trend-rel="rel-${edge.source}-${edge.target}" d="${trendPath({x:a.x+layout.nodeW,y:a.y+a.h/2},{x:b.x,y:b.y+b.h/2})}" stroke="#64748b" stroke-width="${width.toFixed(1)}"></path>`;
+  }).join('');
+  const nodeSvg=topics.map(topic=>`${trendNode(topic,layout.positions[topic.id].left,'left',layout)}${trendNode(topic,layout.positions[topic.id].right,'right',layout)}`).join('');
+  const deltas=sameEdges.map(e=>({topic:e.topic,delta:e.end-e.start})).sort((a,b)=>b.delta-a.delta);
+  $('movementSummary').textContent=`${start}-${end}: left ${layout.totalLeft.toLocaleString('en-US')} topic assignments, right ${layout.totalRight.toLocaleString('en-US')}; largest growth ${deltas[0]?.topic||'-'} ${deltas[0]?.delta>0?'+':''}${deltas[0]?.delta||0}`;
+  svg.innerHTML=`<text class="trend-side-title" x="327" y="60">${start} L2 paper distribution</text>
+    <text class="trend-side-title" x="1282" y="60">${end} L2 paper distribution</text>
+    ${trendSideGroups(layout)}${sameSvg}${relSvg}${nodeSvg}
+    <text class="topic-note" x="800" y="930">Node height = L2 paper assignments in that year. Colored bands connect the same L2; grey bands show strongest structural relations.</text>`;
+  attachTrendInteractions(sameEdges,relatedEdges);
+}
+
+function authorAtlas(){return bundle().author_atlas}
+function esc(value){
+  return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+function authorStatusLabel(status){
+  return {triple:'triple-domain',dual:'dual-domain',single:'single-domain',untagged:'untagged'}[status]||status;
+}
+function authorRows(){
+  const atlas=authorAtlas();if(!atlas)return[];
+  let rows=atlas.authors.slice();
+  if(authorState.status==='bridge')rows=rows.filter(row=>row.l1Count>=2);
+  else if(authorState.status!=='all')rows=rows.filter(row=>row.bridgeStatus===authorState.status);
+  if(authorState.pair!=='all')rows=rows.filter(row=>row.bridgePair===authorState.pair);
+  if(authorState.search){
+    rows=rows.filter(row=>{
+      const topics=Object.keys(row.l2Counts||{}).join(' ').toLowerCase();
+      return row.name.toLowerCase().includes(authorState.search)||topics.includes(authorState.search);
+    });
+  }
+  rows.sort((a,b)=>{
+    if(authorState.sort==='name')return a.name.localeCompare(b.name);
+    if(authorState.sort==='firstYear')return (a.firstYear||9999)-(b.firstYear||9999)||a.name.localeCompare(b.name);
+    return (b[authorState.sort]||0)-(a[authorState.sort]||0)||a.name.localeCompare(b.name);
+  });
+  return rows;
+}
+function authorGlyphSvg(author,atlas){
+  const l1s=atlas.meta.l1Order||[];
+  const maxCount=Math.max(...l1s.map(l1=>author.l1Counts?.[l1]||0),1);
+  const arc=d3.arc(),full=Math.PI*2,gap=.08,sector=full/3;
+  const paths=l1s.map((l1,index)=>{
+    const count=author.l1Counts?.[l1]||0;
+    const outer=count?11+17*Math.sqrt(count/maxCount):10;
+    const d=arc({innerRadius:6,outerRadius:outer,startAngle:-Math.PI/2+index*sector+gap,endAngle:-Math.PI/2+(index+1)*sector-gap});
+    return`<path d="${d}" fill="${count?l1color(l1):'#e2e8f0'}" opacity="${count?'.9':'.65'}"></path>`;
+  }).join('');
+  const dots=(atlas.meta.topicOrder||[]).map((topic,index)=>{
+    const angle=-Math.PI/2+index*full/(atlas.meta.topicOrder.length||1);
+    const x=Math.cos(angle)*25,y=Math.sin(angle)*25,active=(author.l2Counts||{})[topic];
+    const color=active?l1color(atlas.meta.tagL1?.[topic]):'#cbd5e1';
+    return`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${active?2.8:1.9}" fill="${color}" opacity="${active?'.95':'.45'}"></circle>`;
+  }).join('');
+  const ringColor=author.l1Count>=3?'#0f172a':author.l1Count===2?l1color(author.dominantL1):'#94a3b8';
+  const dash=author.l1Count<=1?' stroke-dasharray="3 3"':'';
+  const width=author.l1Count>=3?2.6:author.l1Count===2?2:1.2;
+  return`<svg class="author-glyph" viewBox="0 0 64 64" role="img" aria-label="${esc(author.name)} glyph"><g transform="translate(32,32)">${paths}${dots}<circle r="29" fill="none" stroke="${ringColor}" stroke-width="${width}"${dash}></circle></g></svg>`;
+}
+function authorYearStrip(author,atlas){
+  const years=atlas.meta.yearRange||dataset().year_range||[2022,2023,2024,2025,2026];
+  const max=Math.max(...years.map(y=>author.years?.[String(y)]||0),1);
+  return years.map(year=>{
+    const count=author.years?.[String(year)]||0;
+    const alpha=count?(.24+.76*count/max).toFixed(2):.08;
+    return`<span class="author-year-cell" title="${year}: ${count} papers" style="background:rgba(79,70,229,${alpha})"></span>`;
+  }).join('');
+}
+function authorTopicDots(author,atlas){
+  return (atlas.meta.topicOrder||[]).map(topic=>{
+    const active=(author.l2Counts||{})[topic],color=active?l1color(atlas.meta.tagL1?.[topic]):'#e2e8f0';
+    return`<span class="author-dot" title="${topic}${active?`: ${active}`:''}" style="background:${color};opacity:${active?'.95':'.55'}"></span>`;
+  }).join('');
+}
+function renderAuthorStats(atlas){
+  const stats=$('authorStats');if(!stats)return;
+  const total=atlas.authors.length;
+  const bridge=atlas.authors.filter(row=>row.l1Count>=2).length;
+  const triple=atlas.authors.filter(row=>row.l1Count>=3).length;
+  const maxPapers=Math.max(...atlas.authors.map(row=>row.paperCount),0);
+  stats.innerHTML=[
+    ['Authors',total.toLocaleString('en-US')],
+    ['Bridge authors',bridge.toLocaleString('en-US')],
+    ['Triple-domain',triple.toLocaleString('en-US')],
+    ['Max papers',maxPapers.toLocaleString('en-US')]
+  ].map(([label,value])=>`<div class="author-stat"><strong>${value}</strong><span>${label}</span></div>`).join('');
+}
+function renderAuthorDetail(author,atlas){
+  const detail=$('authorDetail');if(!detail)return;
+  if(!author){
+    detail.innerHTML='<h4>Read one glyph</h4><p style="color:var(--text2);font-size:13px">Click an author to inspect L1/L2 coverage, active years and representative papers.</p>';
+    return;
+  }
+  const l1Rows=(atlas.meta.l1Order||[]).map(l1=>({l1,count:author.l1Counts?.[l1]||0,label:(atlas.meta.l1Labels||{})[(atlas.meta.l1Short||{})[l1]]||l1.replace('L1-','')}));
+  const maxL1=Math.max(...l1Rows.map(row=>row.count),1);
+  const l2Rows=Object.entries(author.l2Counts||{}).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const maxL2=Math.max(...l2Rows.map(row=>row[1]),1);
+  const l1Html=l1Rows.map(row=>`<div class="author-bar-row"><span>${esc(row.label.split(' ')[0])}</span><span class="author-bar-track"><span class="author-bar-fill" style="display:block;width:${(row.count/maxL1*100).toFixed(1)}%;background:${l1color(row.l1)}"></span></span><span>${row.count}</span></div>`).join('');
+  const l2Html=l2Rows.length?l2Rows.map(([topic,count])=>`<div class="author-bar-row"><span>${topic}</span><span class="author-bar-track"><span class="author-bar-fill" style="display:block;width:${(count/maxL2*100).toFixed(1)}%;background:${l1color(atlas.meta.tagL1?.[topic])}"></span></span><span>${count}</span></div>`).join(''):'<p style="color:var(--text3);font-size:12px">No valid mapped topic tag.</p>';
+  const papers=(author.papers||[]).map(paper=>`<li>${esc(paper.title)}<span class="author-paper-meta">${paper.year||'n.d.'} | ${esc(paper.venue||'unknown venue')} | ${paper.citationCount||0} citations | ${(paper.topics||[]).map(t=>t.tag).join(', ')||'untagged'}</span></li>`).join('');
+  detail.innerHTML=`<h4>${esc(author.name)}</h4>
+    <div class="author-badges">
+      <span class="author-badge">${authorStatusLabel(author.bridgeStatus)}</span>
+      <span class="author-badge">${author.paperCount} papers</span>
+      <span class="author-badge">${author.l1Count} L1</span>
+      <span class="author-badge">${author.l2Count} L2</span>
+      <span class="author-badge">score ${author.bridgeScore}</span>
+    </div>
+    <h4 style="font-size:12px;text-transform:uppercase;color:var(--text3);margin-top:14px">L1 coverage</h4>${l1Html}
+    <h4 style="font-size:12px;text-transform:uppercase;color:var(--text3);margin-top:18px">Top L2 topics</h4>${l2Html}
+    <h4 style="font-size:12px;text-transform:uppercase;color:var(--text3);margin-top:18px">Representative papers</h4>
+    <ol class="author-paper-list">${papers||'<li>No representative paper available.</li>'}</ol>
+    <p style="color:var(--text3);font-size:12px;margin-top:12px">Bridge pair: ${author.bridgePair}. First bridge year: ${author.firstBridgeYear||'not a bridge author'}.</p>`;
+}
+function renderAuthorAtlas(){
+  const atlas=authorAtlas(),grid=$('authorGlyphGrid'),count=$('authorVisibleCount');if(!grid||!count)return;
+  if(!atlas){grid.innerHTML='<p style="color:var(--text3)">No author atlas data.</p>';return}
+  setupAuthorControls();
+  renderAuthorStats(atlas);
+  const rows=authorRows();
+  if(!authorState.selectedId||!rows.some(row=>row.authorId===authorState.selectedId)){
+    authorState.selectedId=rows[0]?.authorId||null;
+  }
+  count.textContent=`${rows.length.toLocaleString('en-US')} of ${atlas.authors.length.toLocaleString('en-US')} authors`;
+  grid.innerHTML=rows.map(author=>`<div class="author-card ${author.authorId===authorState.selectedId?'selected':''}" data-author-id="${esc(author.authorId)}">
+    <div class="author-card-top">${authorGlyphSvg(author,atlas)}
+      <div style="min-width:0"><div class="author-name" title="${esc(author.name)}">${esc(author.name)}</div>
+      <div class="author-meta">${authorStatusLabel(author.bridgeStatus)} | ${author.paperCount} papers | ${author.l2Count} L2</div></div>
+    </div>
+    <div class="author-year-strip">${authorYearStrip(author,atlas)}</div>
+    <div class="author-topic-dots">${authorTopicDots(author,atlas)}</div>
+  </div>`).join('')||'<p style="color:var(--text3)">No author matches the current filters.</p>';
+  grid.querySelectorAll('[data-author-id]').forEach(card=>{
+    card.addEventListener('click',()=>{
+      authorState.selectedId=card.dataset.authorId;
+      renderAuthorAtlas();
+    });
+  });
+  renderAuthorDetail(rows.find(row=>row.authorId===authorState.selectedId),atlas);
 }
 
 function renderBridging(){
@@ -405,7 +1200,7 @@ function renderBridging(){
 }
 
 function renderAgreement(){
-  const comp=BUNDLE_DATA['comparison_summary'];
+  const comp=bundle()['comparison_summary'];
   if(!comp){$('kappaCard').innerHTML='<h4>Kappa Matrix</h4><p style="color:var(--text3)">No data</p>';$('consensusCard').innerHTML='';return}
 
   // Kappa matrix
@@ -446,35 +1241,35 @@ function renderAgreement(){
 function renderComparison(){
   const ctx=$('compChart').getContext('2d');
   if(charts.comp)charts.comp.destroy();
-  const ms=MODELS.filter(m=>BUNDLE_DATA[m]);
+  const ms=modelNames();
   const allTags=new Set();
-  ms.forEach(m=>{Object.keys(BUNDLE_DATA[m].tag_distribution).forEach(t=>{if(!['ERROR','OUT_OF_SCOPE','UNKNOWN'].includes(t))allTags.add(t)})});
+  ms.forEach(m=>{Object.keys(bundle()[m].tag_distribution).forEach(t=>{if(!['ERROR','OUT_OF_SCOPE','UNKNOWN'].includes(t))allTags.add(t)})});
   const tags=[...allTags].sort();
   charts.comp=new Chart(ctx,{type:'bar',data:{labels:tags,datasets:ms.map((m,i)=>({
-    label:m,data:tags.map(t=>BUNDLE_DATA[m].tag_distribution[t]||0),
+    label:m,data:tags.map(t=>bundle()[m].tag_distribution[t]||0),
     backgroundColor:TAGC[i]+'88',borderColor:TAGC[i],borderWidth:1
-  }))},options:{plugins:{legend:{labels:{color:'#a1a1aa',font:{size:11}}}},scales:{
-    x:{grid:{color:'#27272a'},ticks:{color:'#a1a1aa',font:{size:10}}},
-    y:{grid:{color:'#27272a'},ticks:{color:'#a1a1aa'}}
+  }))},options:{plugins:{legend:{labels:{color:CHART_TICK,font:{size:11}}}},scales:{
+    x:{grid:{color:CHART_GRID},ticks:{color:CHART_TICK,font:{size:10}}},
+    y:{grid:{color:CHART_GRID},ticks:{color:CHART_TICK}}
   }}});
 }
 
 function renderConfidence(){
   const ctx=$('confChart').getContext('2d');
   if(charts.conf)charts.conf.destroy();
-  const ms=MODELS.filter(m=>BUNDLE_DATA[m]);
+  const ms=modelNames();
   const keys=['2','1','0'],labels=['High','Medium','Low'],colors=['#34d399','#fbbf24','#fb7185'];
   charts.conf=new Chart(ctx,{type:'bar',data:{labels:ms.map(m=>m.substring(0,12)),datasets:keys.map((k,i)=>({
-    label:labels[i],data:ms.map(m=>{const d=BUNDLE_DATA[m].confidence_distribution;const t=Object.values(d).reduce((a,b)=>a+b,0);return t?(d[k]||0)/t*100:0}),
+    label:labels[i],data:ms.map(m=>{const d=bundle()[m].confidence_distribution;const t=Object.values(d).reduce((a,b)=>a+b,0);return t?(d[k]||0)/t*100:0}),
     backgroundColor:colors[i]
-  }))},options:{plugins:{legend:{labels:{color:'#a1a1aa'}}},scales:{
-    x:{stacked:true,grid:{color:'#27272a'},ticks:{color:'#a1a1aa'}},
-    y:{stacked:true,grid:{color:'#27272a'},ticks:{color:'#a1a1aa',callback:v=>v+'%'},max:100}
+  }))},options:{plugins:{legend:{labels:{color:CHART_TICK}}},scales:{
+    x:{stacked:true,grid:{color:CHART_GRID},ticks:{color:CHART_TICK}},
+    y:{stacked:true,grid:{color:CHART_GRID},ticks:{color:CHART_TICK,callback:v=>v+'%'},max:100}
   }}});
 }
 
 function renderAblation(){
-  const abl=BUNDLE_DATA['ablation_results'];
+  const abl=bundle()['ablation_results'];
   if(!abl||!abl.results)return;
   const el=$('ablationGrid');
   let h='';
@@ -495,7 +1290,7 @@ function renderAblation(){
 }
 
 function renderGoldStandard(){
-  const gold=BUNDLE_DATA['gold_annotations'];
+  const gold=bundle()['gold_annotations'];
   if(!gold||!gold.model_metrics)return;
   const el=$('goldGrid');
   let h='';
@@ -512,7 +1307,7 @@ function renderGoldStandard(){
 }
 
 function renderErrorAnalysis(){
-  const err=BUNDLE_DATA['error_analysis'];
+  const err=bundle()['error_analysis'];
   if(!err)return;
   // Error types
   const et=$('errorTypesCard');
@@ -537,7 +1332,7 @@ function renderErrorAnalysis(){
 }
 
 function renderSensitivity(){
-  const sens=BUNDLE_DATA['sensitivity_analysis'];
+  const sens=bundle()['sensitivity_analysis'];
   if(!sens)return;
   const el=$('sensitivityGrid');
   const gs=sens.grid_search||{};
@@ -550,7 +1345,7 @@ function renderSensitivity(){
 }
 
 function renderRQ3(){
-  const rq=BUNDLE_DATA['rq_analysis'];
+  const rq=bundle()['rq_analysis'];
   if(!rq||!rq.rq3_critical_papers)return;
   const gems=$('hiddenGemsCard');
   let h='<h4>Hidden Gems (High BC, Low Cites)</h4><table class="data"><tr><th>Paper</th><th>BC</th><th>Cites</th><th>Tag</th></tr>';
@@ -585,7 +1380,7 @@ function mdToHtml(md){
 }
 
 function renderAgent2(){
-  const a2=BUNDLE_DATA['agent2_insights'];
+  const a2=bundle()['agent2_insights'];
   if(!a2)return;
   const scores=$('agent2ScoresGrid');
   const os=a2.overall_scores||{};
@@ -628,6 +1423,46 @@ function renderAgent2(){
   card.innerHTML=h;
 }
 
+function renderPolicySources(){
+  const el=$('policySourcesGrid');if(!el)return;
+  const sources=bundle().policy_sources||[];
+  if(!sources.length){el.innerHTML='<div class="card"><h4>Policy Sources</h4><p style="color:var(--text3);font-size:13px">No source metadata bundled.</p></div>';return}
+  el.innerHTML=sources.map(source=>`<div class="card card-sm">
+    <h4>${esc(source.short||'Source')}</h4>
+    <div style="font-size:13px;font-weight:700;line-height:1.35">${esc(source.title||'Untitled source')}</div>
+    <div class="sub" style="overflow-wrap:anywhere;margin-top:8px">${esc(source.url||'')}</div>
+  </div>`).join('');
+}
+
+function renderTaxonomyFull(){
+  const el=$('taxonomyFullCard');if(!el)return;
+  const rows=bundle().taxonomy_full||validTopicRows();
+  let h='<h4>Full L2 Taxonomy</h4><table class="data"><tr><th>L2</th><th>Label</th><th>L1</th><th>Description / Boundary</th></tr>';
+  rows.forEach(row=>{
+    const id=row.id, l1=row.l1||D.taxonomy?.[id]?.l1||'';
+    const boundary=[row.description,row.inclusion?`In: ${row.inclusion}`:'',row.exclusion?`Out: ${row.exclusion}`:''].filter(Boolean).join(' ');
+    h+=`<tr><td><span class="tag-pill" style="background:${l1color(l1)}22;color:${l1color(l1)}">${id}</span></td><td style="font-weight:700">${esc(row.label||id)}</td><td>${esc(l1.replace('L1-',''))}</td><td style="font-size:12px;color:var(--text2)">${esc(boundary||row.short||'')}</td></tr>`;
+  });
+  h+='</table>';
+  el.innerHTML=h;
+}
+
+function renderAgentPrompt(){
+  const el=$('agentPromptCard');if(!el)return;
+  const years=yearRangeLabel();
+  const prompt=[
+    'Agent 1 baseline prompt skeleton',
+    '',
+    'Task: classify one AI-in-Finance paper into the policy-anchored taxonomy.',
+    'Input: title, abstract, year, venue, citation count and metadata.',
+    'Output JSON: primary_tag, secondary_tag, confidence, rationale and evidence_terms.',
+    'Rule: choose from the 13 L2 labels only; use OUT_OF_SCOPE when the paper is not about AI-in-Finance.',
+    'Boundary control: apply each category description, inclusion rule and exclusion rule before assigning the final label.',
+    `Dashboard view: ${years}; author atlas and topic graph use the default gemini-flash labels.`
+  ].join('\n');
+  el.innerHTML=`<h4>Agent 1 Prompt Logic</h4><pre style="white-space:pre-wrap;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;color:var(--text2);font-size:12px;line-height:1.55">${esc(prompt)}</pre>`;
+}
+
 function renderTopPapers(){
   const cats=Object.keys(D.top_papers||{}).sort();
   const half=Math.ceil(cats.length/2);
@@ -647,6 +1482,67 @@ function renderTopPapers(){
   renderHalf($('topPapersLeft'),cats.slice(0,half));
   renderHalf($('topPapersRight'),cats.slice(half));
 }
+
+
+function renderPolicySources(){
+  var ref=BUNDLE_DATA.reference_data;
+  if(!ref||!ref.authority_sources)return;
+  var grid=document.getElementById('policySourcesGrid');
+  if(!grid)return;
+  var mapping=ref.report_mapping||[];
+  var mapByShort={};
+  mapping.forEach(function(m){mapByShort[m.report]=m;});
+  grid.innerHTML=ref.authority_sources.map(function(s){
+    var m=mapByShort[s.short]||{};
+    return(
+    '<a href="'+s.url+'" target="_blank" rel="noopener" class="card card-sm" style="text-decoration:none;color:inherit;display:block">'+
+      '<h4 style="color:var(--indigo);margin-bottom:2px">'+s.short+'</h4>'+
+      '<div style="font-size:13px;font-weight:600;margin-bottom:6px;line-height:1.35">'+s.title+'</div>'+
+      '<div style="font-size:11px;color:var(--emerald);margin-bottom:4px">Covers: '+(m.covers||'')+'</div>'+
+      '<div style="font-size:11px;color:var(--text2);line-height:1.4">'+(m.role||'')+'</div>'+
+    '</a>'
+  );}).join('');
+}
+
+function renderTaxonomyFull(){
+  var ref=BUNDLE_DATA.reference_data;
+  if(!ref||!ref.categories_full)return;
+  var card=document.getElementById('taxonomyFullCard');
+  if(!card)return;
+  var cats=ref.categories_full;
+  var ids=Object.keys(cats).sort();
+  var h='<h4 style="margin-bottom:12px">Taxonomy Structure &mdash; 3 L1 &times; 13 L2</h4>';
+  h+='<div style="overflow-x:auto"><table class="data" style="min-width:900px">';
+  h+='<tr><th>ID</th><th>Label</th><th>L1</th><th>Description</th><th>Inclusion</th><th>Exclusion</th></tr>';
+  ids.forEach(function(id){
+    var c=cats[id];
+    var l1class=l1dot(c.l1||'');
+    h+='<tr>'+
+      '<td style="font-weight:700;color:var(--indigo)">'+c.id+'</td>'+
+      '<td style="font-weight:600">'+c.label+'</td>'+
+      '<td><span class="l1-dot '+l1class+'"></span>'+(c.l1||'')+'</td>'+
+      '<td style="font-size:12px;color:var(--text2)">'+(c.description||'')+'</td>'+
+      '<td style="font-size:12px">'+(c.inclusion||'')+'</td>'+
+      '<td style="font-size:12px;color:var(--text2)">'+(c.exclusion||'')+'</td>'+
+    '</tr>';
+  });
+  h+='</table></div>';
+  card.innerHTML=h;
+}
+
+function renderAgentPrompt(){
+  var ref=BUNDLE_DATA.reference_data;
+  if(!ref||!ref.agent1_system_prompt)return;
+  var card=document.getElementById('agentPromptCard');
+  if(!card)return;
+  var prompt=ref.agent1_system_prompt;
+  card.innerHTML='<details>'+
+    '<summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--indigo);margin-bottom:8px">Agent 1 System Prompt &mdash; LLM Thematic Tagging</summary>'+
+    '<pre style="background:var(--surface2);color:var(--text);padding:16px;border-radius:8px;font-size:12px;line-height:1.5;overflow-x:auto;white-space:pre-wrap;max-height:500px;overflow-y:auto;margin-top:8px">'+prompt.replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</pre>'+
+    '<div style="font-size:11px;color:var(--text3);margin-top:6px">This prompt is sent to all 4 LLM models via OpenRouter API. Temperature=0, max_tokens=300, strict JSON output.</div>'+
+  '</details>';
+}
+
 </script>
 </body>
 </html>
