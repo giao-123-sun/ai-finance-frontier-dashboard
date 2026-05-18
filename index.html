@@ -421,7 +421,7 @@ const TAGC = ['#4f46e5','#7c3aed','#2563eb','#0891b2','#059669','#65a30d','#d977
 const CHART_GRID = '#e2e8f0';
 const CHART_TICK = '#475569';
 const CHART_TEXT = '#0f172a';
-let D, charts={}, curVersion=BUNDLE_DATA.active_version||'filtered2024', curModel='gemini-flash', latestYear='2026', movementStart=2024, movementEnd=2026, selectedMovePair=null;
+let D, charts={}, curVersion=BUNDLE_DATA.active_version||'filtered2024', curModel='gemini-flash', latestYear='2026', rankingYear='2025', movementStart=2024, movementEnd=2026, selectedMovePair=null;
 let authorState={search:'',status:'all',pair:'all',sort:'bridgeScore',selectedId:null};
 
 function $(id){return document.getElementById(id)}
@@ -503,6 +503,11 @@ function render(){
   let years=new Set();
   Object.values(D.frontier_scores||{}).forEach(fd=>{Object.keys(fd.yearly||{}).forEach(y=>years.add(y))});
   if(years.size)latestYear=[...years].sort().pop();
+  // rankingYear = last COMPLETE year (exclude current partial year)
+  var sortedYears=[...years].map(Number).sort(function(a,b){return a-b;});
+  rankingYear=String(sortedYears[sortedYears.length-1]);
+  var currentYear=new Date().getFullYear();
+  if(Number(rankingYear)===currentYear&&sortedYears.length>=2){rankingYear=String(sortedYears[sortedYears.length-2]);}
   $('modelMeta').textContent=`${D.valid_papers} valid of ${D.total_papers} total`;
   renderStats();renderFrontier();renderTemporal();renderTagDist();
   renderShareChart();renderTopicGraph();renderAuthorAtlas();renderBridging();renderAgreement();renderComparison();renderConfidence();renderTopPapers();
@@ -517,13 +522,13 @@ function renderStats(){
   // Find top frontier
   let topFS='?',topFSv=-Infinity;
   Object.entries(fs).forEach(([tid,fd])=>{
-    const v=fd.yearly?.[latestYear]?.frontier_score||0;
+    const v=fd.yearly?.[rankingYear]?.frontier_score||0;
     if(v>topFSv){topFSv=v;topFS=tid}
   });
   const hc=D.confidence_distribution['2']||0;
   $('statsGrid').innerHTML=`
     <div class="card card-sm"><h4>Corpus</h4><div class="big-num">${total}</div><div class="sub">${valid} classified, ${total-valid} OOS/error</div></div>
-    <div class="card card-sm"><h4>Top Frontier</h4><div class="big-num" style="color:var(--rose)">${topFS}</div><div class="sub">FS = ${topFSv.toFixed(0)} — ${fs[topFS]?.label||''}</div></div>
+    <div class="card card-sm"><h4>Top Frontier (${rankingYear})</h4><div class="big-num" style="color:var(--rose)">${topFS}</div><div class="sub">FS = ${topFSv.toFixed(0)} — ${fs[topFS]?.label||''}</div></div>
     <div class="card card-sm"><h4>Most Papers</h4><div class="big-num" style="color:var(--amber)">${topTag[0]}</div><div class="sub">${topTag[1]} papers (${(100*topTag[1]/total).toFixed(0)}%) — popular ≠ frontier</div></div>
     <div class="card card-sm"><h4>High Confidence</h4><div class="big-num" style="color:var(--emerald)">${(100*hc/total).toFixed(0)}%</div><div class="sub">${hc} of ${total}</div></div>`;
 }
@@ -531,12 +536,12 @@ function renderStats(){
 function renderFrontier(){
   const fs=D.frontier_scores;
   const ranked=Object.entries(fs).map(([tid,fd])=>{
-    const yd=fd.yearly?.[latestYear]||{};
+    const yd=fd.yearly?.[rankingYear]||{};
     return{tid,label:fd.label,l1:fd.l1,score:yd.frontier_score||0,growth:yd.growth||0,burst:yd.burst_state||0,bridge:fd.bridging_centrality||0,count:yd.count||0};
   }).sort((a,b)=>b.score-a.score);
   const maxFS=Math.max(...ranked.map(r=>Math.max(0,r.score)),1);
 
-  let html=`<div class="frontier-callout"><strong>${dataset().short_label||'Current view'}:</strong> ${dataset().canonical_finding||'FrontierScore combines growth, burst and bridging signals.'}</div>`;
+  let html=`<div class="frontier-callout"><strong>Ranked by ${rankingYear} (last complete year):</strong> ${dataset().canonical_finding||'FrontierScore combines growth, burst and bridging signals.'} <span style="color:var(--amber);font-weight:600">2026 data is partial (through May) &mdash; paper counts shown for reference only.</span></div>`;
   html+=`<div class="frontier-row"><div></div><div>Topic</div><div>Papers</div><div>Growth</div><div>Burst</div><div>FrontierScore</div></div>`;
   ranked.forEach((r,i)=>{
     const barWidth=(Math.max(0,r.score)/maxFS*100).toFixed(0);
